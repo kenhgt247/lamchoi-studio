@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'setup_studio.py'
+      - 'studio.py'
       - 'launch_studio.py'
       - 'dependency_cache.py'
       - 'local_studio.py'

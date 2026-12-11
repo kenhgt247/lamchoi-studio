@@ -106,6 +106,12 @@ def capture(page, shot, size, extra=(), output_dir=OUT):
     output_dir.mkdir(parents=True, exist_ok=True)
     script = BUILD / "capture.py"
     source = (PC / "scripts/capture.py").read_text(encoding="utf-8")
+    # The upstream capture server is independent of LocalServer. Windows MIME
+    # registry entries may label JS modules as plain text; set types explicitly.
+    mime_anchor = "    class Handler(http.server.SimpleHTTPRequestHandler):"
+    if source.count(mime_anchor) != 1:
+        raise ValueError("Unexpected upstream capture HTTP handler")
+    source = source.replace(mime_anchor, mime_anchor + '\n        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm"}')
     source = source.replace("timeout=300)", "timeout=15000, polling=250)")
     # Surface a scene exception immediately, including a dynamic import failure.
     anchor = "                pg.on('pageerror', lambda e: errors.append(str(e)))"
