@@ -97,7 +97,7 @@ if(film){
    const speech=speechAt(speechTracks,c.id,t);
    const action=actionAt(project.actions,c,t);
    if(action){h.group.position.x=action.x;h.group.position.z=action.z;h.group.rotation.y=natural?easedHeading(project.actions,c,action,t,actionAt):action.yaw;doll.userData.stride(action.walked,action.gait);}
-   else if(i!==0)doll.userData.stride(0,0);
+   else if(i!==0){h.group.position.x=c.x;h.group.position.z=c.z;doll.userData.stride(0,0);}
    animationState[c.id]={...doll.userData.animateFace(speech,blinkAt(t,i)),active:speech.active,gesture:speech.gesture};
    // Stationary speakers gently face the camera so facial animation can be seen.
    const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));
