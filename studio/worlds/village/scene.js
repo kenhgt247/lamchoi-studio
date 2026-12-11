@@ -11,6 +11,7 @@ import {propPiece} from './asset-pieces.js';
 import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
+import {buildEnvironment} from './environments.js';
 import {actionAt} from '../../editor/actions.mjs';
 import {validateSpeech,speechAt,previewSpeech,blinkAt} from './speech.mjs';
 import {readDraft,validateProject} from '../../editor/project.mjs';
@@ -23,6 +24,9 @@ const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,ta
 const r=P.rng(project.seed), pond=W.pond, inPond=(x,z)=>((x-pond.x)/pond.rx)**2+((z-pond.z)/pond.rz)**2<1.06;
 const pathX=z=>1.25*Math.sin(z*.13);
 const oval=(x,z,rx,rz)=>Array.from({length:48},(_,i)=>{let a=i*Math.PI/24;return[x+Math.cos(a)*rx,z+Math.sin(a)*rz]});
+const worldObjects=[];
+const place=(piece,x,z,o={})=>H.popup(...piece,{x,z,...o});
+if(W.theme==='village'){
 H.printGround(({g,ppu,X,Z,rnd,washes,torn,band})=>{
  washes(['#9eae76','#d1d3a4','#b8c58d']);
  for(const f of W.fields){
@@ -35,7 +39,6 @@ H.printGround(({g,ppu,X,Z,rnd,washes,torn,band})=>{
  for(let i=0;i<900;i++){let x=W.bounds.x0+rnd()*(W.bounds.x1-W.bounds.x0),z=W.bounds.z0+rnd()*(W.bounds.z1-W.bounds.z0);if(inPond(x,z)||Math.abs(x-pathX(z))<2.3)continue;g.strokeStyle=i%2?'#8c9e62':'#e0ddab';g.lineWidth=.055*ppu;g.beginPath();g.moveTo(X(x),Z(z));g.lineTo(X(x+.09),Z(z-.25));g.stroke();}
 });
 H.walk.block(inPond);
-const place=(piece,x,z,o={})=>H.popup(...piece,{x,z,...o});
 const reserved=(x,z)=>inPond(x,z)||Math.abs(x-pathX(z))<3.5||W.houses.some(h=>Math.hypot(x-h.x,z-h.z)<5)||project.characters.some(c=>Math.hypot(x-c.x,z-c.z)<2.5);
 for(let i=0;i<W.houses.length;i++){const h=W.houses[i];const n=boxHouse({...h,colors:{wall:'#e6cf9c',roof:h.roof,window:'#ffd27f',door:'#4f776b',ink:W.ink},paper:H.paper,seed:90+i,print:H.cardOpts(h.x,h.z)});H.popup(null,null,{node:n,height:h.wallH+h.roofH,x:h.x,z:h.z,yaw:h.yaw,solid:3.3});}
 const riceArt=[rice(1.55,1),rice(1.7,2),rice(1.45,3)];
@@ -57,6 +60,7 @@ for(let z=-29;z<=15;z+=3.8)for(let x=-24;x<=24;x+=4.4){
  const w=1.4+r()*1.1;place([P.shape.mound(r,{w,h:w*.52,lobes:5,depth:.16}),EX.paintBush({leaf:r()<.5?'#849d58':'#668b67'},{bands:1,flowers:r()<.35})],xx,zz,{scale:.7+r()*.4,sway:.25});
 }
 place(villageSign(),2.8,6,{solid:.25});place(EX.critter.hen(1.4),4,-10,{sway:.1});place(EX.critter.duck(1.4),pond.x+1,pond.z+1,{sway:.15});
+}else worldObjects.push(...buildEnvironment(H,project));
 const propMaterials=new Map(), placedProps=[];
 for(const p of W.props){
  const spec=propById.get(p.type),key=p.type+':'+p.color;
@@ -69,7 +73,7 @@ const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animate
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
 const life=createLife({scene:H.scene,camera:H.camera,heroHeight:H.heroHeight,seed:77});
-life.flock({size:4,height:3.8,colors:['#f6e9ce','#e9e3ce']});life.flyers({count:5,colors:['#e9cb78','#f0d7b5'],anchors:[[pond.x,pond.z]],roam:1.8});life.reset(H.target);
+life.flock({size:4,height:3.8,colors:['#f6e9ce','#e9e3ce']});if(W.theme==='village'||W.theme==='forest')life.flyers({count:5,colors:['#e9cb78','#f0d7b5'],anchors:[[pond.x,pond.z]],roam:1.8});life.reset(H.target);
 H.onRestart(()=>life.reset(H.target));
 H.onStep((t,dt)=>life.update(dt,H.target));
 const hud=document.getElementById('hud'), message=document.getElementById('message'),talk=document.getElementById('talk');let greeted=false;
@@ -103,4 +107,4 @@ if(film){
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};

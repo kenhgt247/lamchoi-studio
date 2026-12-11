@@ -1,3 +1,4 @@
+import {WORLDS,worldById,applyWorld} from './worlds.mjs';
 import {ACTIONS,actionById} from './actions.mjs';
 import {CHARACTERS,PROPS,propById} from './assets.mjs';
 import {connectExport} from './export.mjs';
@@ -13,12 +14,13 @@ function input(label,type,value,fn,options={}){const l=document.createElement("l
 function choice(label,value,options,fn){const l=document.createElement("label"),s=document.createElement("select");l.textContent=label;for(const [id,name] of options){const o=document.createElement("option");o.value=id;o.textContent=name;s.append(o)}s.value=value;s.onchange=()=>fn(s.value);l.append(s);return l}
 const edit=(o,k,v)=>{o[k]=v;notify();drawMap();drawObjects();drawTracks()};
 function list(k){return k==="characters"?project.characters:k==="pond"?[project.world.pond]:k==="shots"||k==="walk"||k==="lines"||k==="actions"?project[k]:project.world[k]}
-function title(k,i){return k==="houses"?"Nhà "+(i+1):k==="fields"?"Ruộng "+(i+1):k==="pond"?"Ao sen":k==="props"?propById.get(project.world.props[i].type).name+" "+(i+1):k==="characters"?project.characters[i].name:k==="shots"?"Camera "+(i+1):k==="walk"?"Điểm đi "+(i+1):k==="actions"?actionById.get(project.actions[i].type).name+" · "+project.characters.find(c=>c.id===project.actions[i].actor).name:"Lời thoại "+(i+1)}
+function title(k,i){return k==="houses"?(project.world.theme==="city"?"Tòa nhà ":project.world.theme==="school"?"Dãy lớp ": "Nhà ")+(i+1):k==="fields"?(project.world.theme==="village"?"Ruộng ":"Thảm cỏ ")+(i+1):k==="pond"?"Ao sen":k==="props"?propById.get(project.world.props[i].type).name+" "+(i+1):k==="characters"?project.characters[i].name:k==="shots"?"Camera "+(i+1):k==="walk"?"Điểm đi "+(i+1):k==="actions"?actionById.get(project.actions[i].type).name+" · "+project.characters.find(c=>c.id===project.actions[i].actor).name:"Lời thoại "+(i+1)}
 function select(kind,i){selected={kind,i};drawObjects();drawMap();drawProperties();drawTracks()}
-function drawObjects(){const o=$("objects");o.replaceChildren();for(const k of ["houses","fields","pond","props","characters"])list(k).forEach((v,i)=>{const b=btn(title(k,i),()=>select(k,i),"object"+(selected.kind===k&&selected.i===i?" active":""));b.dataset.kind=k;b.dataset.index=i;o.append(b)})}
+function visibleKind(k){return k!=="pond"||worldById.get(project.world.theme).pond}
+function drawObjects(){const o=$("objects");o.replaceChildren();for(const k of ["houses","fields","pond","props","characters"].filter(visibleKind))list(k).forEach((v,i)=>{const b=btn(title(k,i),()=>select(k,i),"object"+(selected.kind===k&&selected.i===i?" active":""));b.dataset.kind=k;b.dataset.index=i;o.append(b)})}
 function svg(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);return n}
-function drawMap(){const m=$("map");m.replaceChildren();for(let x=-40;x<=40;x+=10)m.append(svg("path",{d:"M "+x+" -40 V 36",stroke:"#7e946e","stroke-width":.13,opacity:.6}));for(let z=-40;z<=36;z+=10)m.append(svg("path",{d:"M -44 "+z+" H 44",stroke:"#7e946e","stroke-width":.13,opacity:.6}));m.append(svg("path",{d:Array.from({length:77},(_,i)=>(i?"L":"M")+" "+1.25*Math.sin((i-40)*.13)+" "+(i-40)).join(" "),stroke:project.world.path,"stroke-width":4,fill:"none"}));
- for(const k of ["fields","pond","houses","props","characters"])list(k).forEach((v,i)=>{const active=selected.kind===k&&selected.i===i,g=svg("g",{"data-kind":k,"data-index":i,tabindex:0,role:"button","aria-label":title(k,i),cursor:"grab"});const style={stroke:active?"#fff4d2":"#3d5140","stroke-width":active?.6:.28};
+function drawMap(){const m=$("map");m.replaceChildren();for(let x=-40;x<=40;x+=10)m.append(svg("path",{d:"M "+x+" -40 V 36",stroke:"#7e946e","stroke-width":.13,opacity:.6}));for(let z=-40;z<=36;z+=10)m.append(svg("path",{d:"M -44 "+z+" H 44",stroke:"#7e946e","stroke-width":.13,opacity:.6}));m.append(svg("path",{d:Array.from({length:77},(_,i)=>(i?"L":"M")+" "+(project.world.theme==="city"||project.world.theme==="school"?0:1.25*Math.sin((i-40)*.13))+" "+(i-40)).join(" "),stroke:project.world.path,"stroke-width":4,fill:"none"}));
+ for(const k of ["fields","pond","houses","props","characters"].filter(visibleKind))list(k).forEach((v,i)=>{const active=selected.kind===k&&selected.i===i,g=svg("g",{"data-kind":k,"data-index":i,tabindex:0,role:"button","aria-label":title(k,i),cursor:"grab"});const style={stroke:active?"#fff4d2":"#3d5140","stroke-width":active?.6:.28};
  if(k==="pond")g.append(svg("ellipse",{cx:v.x,cy:v.z,rx:v.rx,ry:v.rz,fill:project.world.water,...style}));
  else if(k==="props")g.append(svg("rect",{x:v.x-v.scale,y:v.z-v.scale,width:v.scale*2,height:v.scale*2,rx:.3,fill:v.color,...style}));
  else if(k==="characters")g.append(svg("circle",{cx:v.x,cy:v.z,r:1.6*v.scale,fill:v.jacket,...style}));
@@ -68,7 +70,7 @@ function drawTracks(){const root=$("tracks");root.replaceChildren();for(const [k
  });row.append(label,tr);root.append(row)
  }
 }
-function redraw(){$("title").value=project.title;drawObjects();drawMap();drawPalette();drawProperties();drawTracks()}
+function redraw(){$("title").value=project.title;$("world-theme").value=project.world.theme;$("world-description").textContent=worldById.get(project.world.theme).description;drawObjects();drawMap();drawPalette();drawProperties();drawTracks()}
 function addAction(){
  try{const c=selected.kind==="characters"?project.characters[selected.i]:selected.kind==="actions"?project.characters.find(c=>c.id===project.actions[selected.i].actor):project.characters[0];
  const at=Math.min(19.7,Number($("time").value)),length=Math.min(2,20-at),id="act_"+crypto.randomUUID().replaceAll("-","");
@@ -90,6 +92,8 @@ $("map").addEventListener("pointermove",e=>{if(!drag)return;const p=coords(e);co
 for(const event of ["pointerup","pointercancel","lostpointercapture"])$("map").addEventListener(event,()=>{if(drag){drag=null;drawProperties()}});
 $("map").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest("[data-kind]");if(g){e.preventDefault();select(g.dataset.kind,Number(g.dataset.index))}}});
 async function updatePreview(){try{const p=valid();sessionStorage.setItem(DRAFT_KEY,JSON.stringify(p));rendered=false;const token=++previewToken,frame=$("view");$("view-status").textContent="Đang dựng cảnh 3D…";frame.src="../worlds/village/index.html?editor=1"+(mode==="film"?"&film&capture&aspect=9:16":"")+"&revision="+token;const start=Date.now();const poll=()=>{if(token!==previewToken)return;const w=frame.contentWindow;try{if(w?.__lamchoi&&w.__papercraft?.ready&&new URL(w.location.href).searchParams.get("revision")===String(token)){rendered=true;$("view-status").textContent=mode==="film"?"Cảnh phim sẵn sàng · khẩu hình ước tính khi xem trước":"Game sẵn sàng · nhấn vào cảnh để điều khiển";status("Đã dựng bản nháp 3D");return}const err=w?.document.getElementById("error");if(err&&err.style.display==="block")throw Error(err.textContent)}catch(e){$("view-status").textContent="Lỗi: "+e.message;status(e.message,true);return}if(Date.now()-start>180000){$("view-status").textContent="Cảnh chưa sẵn sàng. Thử cập nhật lại.";return}setTimeout(poll,300)};setTimeout(poll,300)}catch(e){status(e.message,true)}}
+for(const w of WORLDS){const o=document.createElement("option");o.value=w.id;o.textContent=w.name;$("world-theme").append(o)}
+$("world-theme").onchange=()=>{try{project=validateProject(applyWorld(project,$("world-theme").value));if(!visibleKind(selected.kind))selected={kind:"characters",i:0};redraw();notify()}catch(e){$("world-theme").value=project.world.theme;status(e.message,true)}};
 $("preview").onclick=updatePreview;
 $("add-action").onclick=addAction;
 for(const k of ["game","film"])$(k).onclick=()=>{mode=k;rendered=false;$("game").classList.toggle("active",k==="game");$("film").classList.toggle("active",k==="film");$("view-status").textContent="Nhấn Cập nhật 3D cho chế độ "+k};

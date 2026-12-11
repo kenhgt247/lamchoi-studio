@@ -1,0 +1,64 @@
+name: World Studio MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/world-showcase.json'
+      - 'studio/editor/worlds.mjs'
+      - 'studio/worlds/village/environments.js'
+      - 'tests/worlds*'
+      - '.github/workflows/world-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/worlds.test.mjs tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python tests/worlds_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render three distinct worlds with local speech
+        run: python multiscene_pipeline.py --project studio/editor/world-showcase.json --output-dir output/world-showcase --quality review
+      - name: Verify world coverage and audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('output/world-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert [s['project']['world']['theme'] for s in p['scenes']]==['city','school','forest']
+          assert v['sceneCount']==3 and v['voiceLines']==6
+          assert abs(v['final']['durationSec']-60)<.2 and v['audio']['mean_volumeDb']>=-35
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-showcase-mp4
+          path: |
+            output/world-showcase/lamchoi-film.mp4
+            output/world-showcase/verification.json
+            output/world-showcase/project.json
+            output/world-*.png
+          if-no-files-found: error
+          retention-days: 7

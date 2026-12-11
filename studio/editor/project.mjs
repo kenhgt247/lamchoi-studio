@@ -1,3 +1,4 @@
+import {worldById} from './worlds.mjs';
 import {validateActions} from './actions.mjs';
 import {characterIds,propById} from './assets.mjs';
 import {VOICES} from './voices.mjs';
@@ -13,10 +14,11 @@ const obj=(v,n)=>{if(!v||typeof v!=="object"||Array.isArray(v))throw Error(n+" k
 const pos=(v,n)=>({x:num(v.x,-22,22,n+" X"),z:num(v.z,-25,17,n+" Z")});
 export function validateProject(input){
  const p=obj(input,"Dự án"),w=obj(p.world,"Bối cảnh"),pond=obj(w.pond,"Ao sen");
- if(p.id!=="village"||p.duration!==20||p.fps!==30)throw Error("Phiên bản này hỗ trợ dự án làng quê 20 giây / 30 fps.");
+ if(p.id!=="village"||p.duration!==20||p.fps!==30)throw Error("Phiên bản này hỗ trợ phân cảnh 20 giây / 30 fps.");
  const bounds={x0:-44,x1:44,z0:-40,z1:36};
  for(const k of Object.keys(bounds))if(w.bounds?.[k]!==bounds[k])throw Error("Không thay đổi giới hạn thế giới trong phiên bản này");
- const world={bounds,ground:color(w.ground,"Nền"),path:color(w.path,"Đường"),water:color(w.water,"Nước"),rice:color(w.rice,"Lúa"),ink:color(w.ink,"Mực"),
+ const theme=w.theme??'village';if(!worldById.has(theme))throw Error('Bối cảnh không hợp lệ');
+ const world={theme,bounds,ground:color(w.ground,"Nền"),path:color(w.path,"Đường"),water:color(w.water,"Nước"),rice:color(w.rice,"Lúa"),ink:color(w.ink,"Mực"),
  pond:{...pos(pond,"Ao"),rx:num(pond.rx,2,10,"Bán kính ao X"),rz:num(pond.rz,2,9,"Bán kính ao Z")},
  fields:arr(w.fields,0,5,"Ruộng").map((v,i)=>{obj(v,"Ruộng");return {...pos(v,"Ruộng "+i),w:num(v.w,3,16,"Rộng"),d:num(v.d,3,14,"Dài")}}),
  houses:arr(w.houses,0,6,"Nhà").map(v=>{obj(v,"Nhà");return {...pos(v,"Nhà"),w:num(v.w,3,8,"Rộng"),d:num(v.d,2.5,6,"Dài"),wallH:num(v.wallH,2,4.5,"Tường"),roofH:num(v.roofH,1,3,"Mái"),roof:color(v.roof,"Màu mái"),yaw:num(v.yaw,-Math.PI,Math.PI,"Góc nhà")}})};
