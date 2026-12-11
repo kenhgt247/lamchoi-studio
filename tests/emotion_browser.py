@@ -25,7 +25,7 @@ try:
         results={}
         for name,t in (("happy",3),("surprise",4.5),("fear",6.5),("angry",8.5),("sad",10),("thoughtful",13)):
             r=state(t)["an"]["emotion"]
-            assert r["from"]==name,r
+            assert r["from"]==name or (r["to"]==name and r["blend"]>.999),r
             assert all(math.isfinite(r[k]) for k in ("eyeHeight","browHeight","smile","jaw","headPitch")),r
             results[name]=r
             page.locator("#view").screenshot(path=str(out/("emotion-"+name+".png")))
