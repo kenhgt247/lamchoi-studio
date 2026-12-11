@@ -173,28 +173,32 @@
       "at": 1,
       "show": "An: Bà ơi, cháu về rồi!",
       "say": "Bà ơi, cháu về rồi!",
-      "speaker": "an"
+      "speaker": "an",
+      "gesture": "wave"
     },
     {
       "id": "02",
       "at": 7,
       "show": "Bà: Về đây, cháu ơi.",
       "say": "Về đây, cháu ơi.",
-      "speaker": "ba"
+      "speaker": "ba",
+      "gesture": "talk"
     },
     {
       "id": "03",
       "at": 13,
       "show": "An: Cháu nhớ nhà quá!",
       "say": "Cháu nhớ nhà quá!",
-      "speaker": "an"
+      "speaker": "an",
+      "gesture": "talk"
     },
     {
       "id": "04",
       "at": 17,
       "show": "Bà: Về nhà là vui rồi.",
       "say": "Về nhà là vui rồi.",
-      "speaker": "ba"
+      "speaker": "ba",
+      "gesture": "calm"
     }
   ]
 }

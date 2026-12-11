@@ -52,12 +52,13 @@ export const createGardener = (H, costume = {}) => {
   });
   // the head: a face in front of the jacket (hair printed on its back), its profile behind it, trimmed to the band
   // between the collar and the hat's brim so it shares the centre plane with neither the jacket's side nor the hat's
+  const animated=costume.animatedFace===true;
   const face = P2.drawnPiece((gg, ink) => {
     gg.fillStyle = ink(skin); D.ell(gg, 0, 0.38, 0.36, 0.38);
     gg.fillStyle = ink(hair, 'print'); D.rect(gg, -0.3, 0.5, 0.6, 0.12, 0.06);
-    gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.12, 0.35, 0.04, 0.05); D.ell(gg, 0.12, 0.35, 0.04, 0.05);
+    if(!animated){gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.12, 0.35, 0.04, 0.05); D.ell(gg, 0.12, 0.35, 0.04, 0.05);}
     gg.fillStyle = ink('#c9845a', 'print'); for (const fx of [-0.2, -0.16, 0.16, 0.2]) D.ell(gg, fx, 0.25, 0.015, 0.015);
-    gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.07, 0.17, 0.14, 0.03, 0.015);
+    if(!animated){gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.07, 0.17, 0.14, 0.03, 0.015);}
   }, { w: 0.8, h: 0.8, name: 'face' });
   card(face, 304, { y: 1.88, z: Z.face, back: plain(hair), name: 'face' });
   const hatY = 2.42, headY = 1.86;
@@ -119,5 +120,24 @@ export const createGardener = (H, costume = {}) => {
     arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.7 * 0.3;   // opposite the leg on its side; the can arm swings less
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
   };
+  // Flat ink shapes on the same front face, not a detached floating mouth.
+  if(animated){
+    const disk=new H.THREE.CircleGeometry(1,24);
+    const eyeInk=new H.THREE.MeshBasicMaterial({color:'#2a1608'});
+    const mouthInk=new H.THREE.MeshBasicMaterial({color:'#8a3a22'});
+    const mark=(x,y,mat,w,h)=>{const m=new H.THREE.Mesh(disk,mat);m.position.set(x,1.88+y,Z.face+T/2+.002);m.scale.set(w,h,1);body.add(m);return m};
+    const eyes=[mark(-.12,.35,eyeInk,.04,.05),mark(.12,.35,eyeInk,.04,.05)];
+    const mouth=mark(0,.185,mouthInk,.07,.015);
+    g.userData.animateFace=(speech,blink)=>{
+      const open=Math.max(0,Math.min(1,speech.mouth));
+      mouth.scale.set(.07+.018*open,.015+.05*open,1);
+      for(const eye of eyes)eye.scale.y=.05*(1-.89*blink);
+      // Outward rotation keeps the free arm away from the jacket.
+      const w=speech.weight,t=speech.elapsed;
+      arms[0].rotation.z=speech.gesture==='wave'?-(.3+.18*Math.sin(t*9))*w:speech.gesture==='talk'?-(.13+.15*open)*w:speech.gesture==='calm'?-.06*w:0;
+      if(speech.gesture==='wave')arms[0].rotation.x-=.35*w;
+      return {mouth:open,mouthHeight:mouth.scale.y,eyeHeight:eyes[0].scale.y,armAngle:arms[0].rotation.z};
+    };
+  }
   return g;
 };

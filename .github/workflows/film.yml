@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'film_pipeline.py'
+      - 'speech_animation.py'
+      - 'studio/worlds/village/**'
+      - 'tests/speech*'
+      - 'tests/test_speech_animation.py'
       - 'local_studio.py'
       - 'studio/editor/**'
       - 'tests/test_local_studio.py'
@@ -39,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/editor.test.mjs tests/film.test.mjs
+      - run: node --test tests/editor.test.mjs tests/film.test.mjs tests/speech.test.mjs
       - run: python -m unittest discover -s tests
       - name: Install FFmpeg and FFprobe
         run: |
@@ -57,6 +61,8 @@ jobs:
         run: |
           python -c "import json;from pathlib import Path;p=json.loads(Path('studio/worlds/village/project.json').read_text(encoding='utf-8'));p['title']='Đường về làng - Film Studio';p['world']['houses'][0]['roof']='#ad6942';Path('build/film-test.json').write_text(json.dumps(p,ensure_ascii=False),encoding='utf-8')"
           python film_pipeline.py --project build/film-test.json --quality "${{ inputs.quality || 'review' }}"
+      - name: Verify real WAV-driven character animation
+        run: python tests/speech_browser.py
       - name: Real browser voice preview and MP4 export
         if: inputs.quality != 'full'
         run: PYTHONPATH=. python tests/film_ui_browser.py

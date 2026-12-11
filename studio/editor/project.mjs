@@ -26,7 +26,7 @@ export function validateProject(input){
  const walk=keys(p.walk,"Đường đi",v=>pos(v,"Đường đi"));
  if(walk[0].x!==characters[0].x||walk[0].z!==characters[0].z)throw Error("Điểm đi đầu tiên phải trùng vị trí An");
  const lineIds=new Set();
- const lines=arr(p.lines,0,12,"Lời thoại").map(v=>{obj(v,"Lời thoại");const id=str(v.id,40,"ID lời");if(!/^[A-Za-z0-9_-]+$/.test(id)||lineIds.has(id.toLowerCase())||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id))throw Error("ID lời trùng hoặc sai");lineIds.add(id.toLowerCase());const speaker=v.speaker??(v.show?.startsWith("Bà:")?"ba":"an");if(!ids.has(speaker))throw Error("Nhân vật nói không tồn tại");return {id,speaker,at:num(v.at,0,19.99,"Thời gian thoại"),show:str(v.show,250,"Phụ đề"),say:str(v.say,250,"Lời đọc")}});
+ const lines=arr(p.lines,0,12,"Lời thoại").map(v=>{obj(v,"Lời thoại");const id=str(v.id,40,"ID lời");if(!/^[A-Za-z0-9_-]+$/.test(id)||lineIds.has(id.toLowerCase())||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id))throw Error("ID lời trùng hoặc sai");lineIds.add(id.toLowerCase());const speaker=v.speaker??(v.show?.startsWith("Bà:")?"ba":"an");if(!ids.has(speaker))throw Error("Nhân vật nói không tồn tại");const gesture=v.gesture??'talk';if(!['talk','wave','calm','none'].includes(gesture))throw Error('Cử chỉ không hợp lệ');return {id,speaker,gesture,at:num(v.at,0,19.99,"Thời gian thoại"),show:str(v.show,250,"Phụ đề"),say:str(v.say,250,"Lời đọc")}});
  if(lines.some((l,i)=>i&&l.at<=lines[i-1].at))throw Error("Lời thoại phải tăng dần thời gian");
  return {id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines};
 }

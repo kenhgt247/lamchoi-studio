@@ -13,6 +13,7 @@ from fractions import Fraction
 
 import studio
 from voice_engine import inspect_wav, catalog
+from speech_animation import build_speech
 ROOT=studio.ROOT
 DEFAULT=ROOT/"studio/worlds/village/project.json"
 
@@ -105,6 +106,8 @@ def main():
     manifest=make_manifest(p,report,audio)
     write_json(run_dir/"narration.json",manifest)
     export_srt(manifest,run_dir/"subtitles.srt")
+    speech=build_speech(manifest,p,audio)
+    write_json(run_dir/"speech-animation.json",speech)
     # Prepare only if missing; the CI prepares once. Render snapshot does not overwrite the sample.
     if not (studio.WEB/"editor/voices.mjs").exists():
         studio.prepare()
@@ -112,7 +115,7 @@ def main():
     snapshot=studio.WEB/"worlds/village/render-project.json"
     # exclusive creation avoids two simultaneous jobs mixing projects
     with snapshot.open("x",encoding="utf-8") as fh:
-        json.dump(p,fh,ensure_ascii=False)
+        json.dump({**p,'speech':speech},fh,ensure_ascii=False)
     try:
         studio.capture("worlds/village/index.html?film&export",f"film:timeline={p['duration']},{fps}",f"{w}x{h}",("--audio","--verify-frames","3"),output_dir=run_dir)
     finally:
@@ -135,7 +138,7 @@ def main():
     # Extract samples of the composed video (caption and scene review).
     for i,t in enumerate((1.5,7.5,13.5)):
         studio.run("ffmpeg","-v","error","-ss",t,"-i",final,"-frames:v",1,"-y",run_dir/f"review-{i+1}.png")
-    write_json(run_dir/"verification.json",dict(quality=args.quality,raw=raw,final=result,voiceLines=len(manifest["lines"]),projectSha256=hashlib.sha256((run_dir/"project.json").read_bytes()).hexdigest(),note="Technical verification; word-level caption timing is approximate. Listen and inspect final film."))
+    write_json(run_dir/"verification.json",dict(quality=args.quality,raw=raw,final=result,voiceLines=len(manifest["lines"]),speechAnimation="wav-rms-30fps",projectSha256=hashlib.sha256((run_dir/"project.json").read_bytes()).hexdigest(),note="Technical verification; word-level caption timing is approximate. Listen and inspect final film."))
     print("PASS:",final,flush=True)
 
 if __name__=="__main__":
