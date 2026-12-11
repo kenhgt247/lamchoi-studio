@@ -1,3 +1,4 @@
+import {connectGame} from './game-ui.mjs';
 import {WORLDS,worldById,applyWorld} from './worlds.mjs';
 import {ACTIONS,actionById} from './actions.mjs';
 import {CHARACTERS,PROPS,propById} from './assets.mjs';
@@ -100,7 +101,7 @@ for(const k of ["game","film"])$(k).onclick=()=>{mode=k;rendered=false;$("game")
 $("seek").onclick=()=>{try{if(mode!=="film"||!rendered)throw Error("Chọn Phim và cập nhật cảnh 3D trước");const h=$("view").contentWindow.__papercraft,t=Number($("time").value);h.restart();h.step(t);$("view-status").textContent="Khung hình tại "+t.toFixed(1)+" giây";status("Đã xem khung hình")}catch(e){status(e.message,true)}};
 $("time").oninput=()=>{$("time-label").value=Number($("time").value).toFixed(1)+" s";drawTracks()};
 $("title").onchange=()=>{project.title=$("title").value;notify()};
-$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id))){status("Đổi nhân vật của lời thoại và hành động trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
+$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id)||project.game?.giver===project.characters[selected.i].id)){status("Đổi nhân vật của lời thoại, hành động hoặc nhiệm vụ trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
 for(const p of PROPS){const o=document.createElement("option");o.value=p.id;o.textContent=p.category+" · "+p.name;$("asset-type").append(o)}
 for(const b of document.querySelectorAll("[data-add]"))b.onclick=()=>add(b.dataset.add);
 for(const [id,k]of [["add-shot","shots"],["add-walk","walk"],["add-line","lines"]])$(id).onclick=()=>add(k);
@@ -111,4 +112,5 @@ $("file").onchange=async()=>{try{const file=$("file").files[0];if(!file)return;i
 $("reset").onclick=()=>{if(!confirm("Đưa bản nháp về mẫu gốc? Tệp đã xuất không bị ảnh hưởng."))return;project=clone(original);selected={kind:"houses",i:0};redraw();notify()};
 try{const res=await fetch("../worlds/village/project.json");if(!res.ok)throw Error("Không tải được mẫu");original=validateProject(await res.json());project=clone(original);try{const saved=localStorage.getItem(SAVE_KEY);if(saved)project=validateProject(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc",true)}redraw();status("Sẵn sàng · chỉnh sửa rồi cập nhật 3D");}catch(e){status(e.message,true)}
 
+connectGame({getProject:()=>valid(),commit:game=>{project=validateProject({...project,game});redraw();notify()},status});
 connectExport({getProject:()=>valid(),getLine:()=>{if(selected.kind!=="lines")throw Error("Chọn một lời thoại trên timeline trước khi nghe thử");const l=project.lines[selected.i],c=project.characters.find(c=>c.id===l.speaker);return {voice:c.voice,say:l.say}}});

@@ -1,0 +1,52 @@
+name: Game Studio gameplay
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/game*'
+      - 'studio/worlds/village/quest.js'
+      - 'tests/game*'
+      - '.github/workflows/game-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/game.test.mjs tests/editor.test.mjs tests/worlds.test.mjs tests/actions.test.mjs tests/assets.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - name: Play and record quest with real keyboard inputs
+        run: python tests/game_browser.py
+      - name: Convert actual browser recording into MP4
+        run: |
+          ffmpeg -v error -i output/game-showcase/gameplay.webm -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart -y output/game-showcase/gameplay.mp4
+          ffprobe -v error -show_streams -show_format output/game-showcase/gameplay.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-showcase
+          path: |
+            output/game-showcase/gameplay.mp4
+            output/game-showcase/game-editor.png
+            output/game-showcase/game-won.png
+            output/game-showcase/verification.json
+          if-no-files-found: warn
+          retention-days: 7

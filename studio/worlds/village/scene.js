@@ -11,6 +11,7 @@ import {propPiece} from './asset-pieces.js';
 import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
+import {mountQuest} from './quest.js';
 import {buildEnvironment} from './environments.js';
 import {actionAt} from '../../editor/actions.mjs';
 import {validateSpeech,speechAt,previewSpeech,blinkAt} from './speech.mjs';
@@ -79,8 +80,10 @@ H.onStep((t,dt)=>life.update(dt,H.target));
 const hud=document.getElementById('hud'), message=document.getElementById('message'),talk=document.getElementById('talk');let greeted=false;
 function nearby(){return Math.hypot(an.h.group.position.x-ba.h.group.position.x,an.h.group.position.z-ba.h.group.position.z)<3.7;}
 function greet(){if(nearby()){greeted=true;message.textContent='Bà: Về nhà là vui rồi!';talk.hidden=true;}}
+const quest=!film&&project.game?mountQuest(H,project.game,an.h,chars.find(x=>x.c.id===project.game.giver).h,place,capture):null;
+if(quest)hud.hidden=true;
 talk.onclick=greet;
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!film)greet();});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!film&&!quest)greet();});
 if(capture)hud.remove();
 if(film){
  H.setCameraController((time,dt,{camera,target,setFocus,lights,fitShadow,shadowAt})=>{const s=sample(project.shots,time);const pos=polarCameraPos({target:s.target,azim:s.azim*Math.PI/180,pitchDeg:s.pitch,dist:s.dist,time:0,drift:0});target.set(...s.target);camera.position.set(...pos);camera.lookAt(target);setFocus(...s.target);if(target.distanceTo(shadowAt)>2){shadowAt.copy(target);fitShadow(lights,shadowAt);}});
@@ -105,6 +108,6 @@ if(film){
   });
  });
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
-}else H.onStep(()=>{if(capture)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
+}else H.onStep(()=>{if(capture||quest)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,get quest(){return quest?{...quest.snapshot(),player:quest.player}:null},get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
