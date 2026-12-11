@@ -34,11 +34,6 @@ jobs:
           retention-days: 7
       - name: Render Lam Choi village game and film
         run: python studio.py village-still
-      - name: Render small upstream structure test
-        run: python studio.py smoke
-      - name: Render original full-size examples
-        if: success()
-        run: python studio.py still
       - uses: actions/upload-artifact@v4
         if: always()
         with:

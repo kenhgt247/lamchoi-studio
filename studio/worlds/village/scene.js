@@ -23,7 +23,7 @@ H.printGround(({g,ppu,X,Z,rnd,washes,torn,band})=>{
  }
  torn(oval(pond.x,pond.z,pond.rx+1,pond.rz+1),'#e4d8b1');torn(oval(pond.x,pond.z,pond.rx,pond.rz),W.water);torn(oval(pond.x-.3,pond.z-.3,pond.rx*.72,pond.rz*.72),'#4b8e88');
  for(let i=0;i<110;i++){let x=pond.x+(rnd()-.5)*pond.rx*1.7,z=pond.z+(rnd()-.5)*pond.rz*1.7;if(!inPond(x,z))continue;g.strokeStyle=i%3?'#a7cabe':'#367870';g.lineWidth=.06*ppu;g.beginPath();g.moveTo(X(x),Z(z));g.lineTo(X(x+.35+rnd()*.6),Z(z));g.stroke();}
- torn(band(pathX,2.25),'#c9ab77');torn(band(pathX,1.95),W.path);
+ torn(band(pathX,()=>2.25),'#c9ab77');torn(band(pathX,()=>1.95),W.path);
  for(let i=0;i<900;i++){let x=W.bounds.x0+rnd()*(W.bounds.x1-W.bounds.x0),z=W.bounds.z0+rnd()*(W.bounds.z1-W.bounds.z0);if(inPond(x,z)||Math.abs(x-pathX(z))<2.3)continue;g.strokeStyle=i%2?'#8c9e62':'#e0ddab';g.lineWidth=.055*ppu;g.beginPath();g.moveTo(X(x),Z(z));g.lineTo(X(x+.09),Z(z-.25));g.stroke();}
 });
 H.walk.block(inPond);

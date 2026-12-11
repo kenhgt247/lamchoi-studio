@@ -106,6 +106,11 @@ def capture(page, shot, size, extra=()):
     script = BUILD / "capture.py"
     source = (PC / "scripts/capture.py").read_text(encoding="utf-8")
     source = source.replace("timeout=300)", "timeout=15000, polling=250)")
+    # Surface a scene exception immediately, including a dynamic import failure.
+    anchor = "                pg.on('pageerror', lambda e: errors.append(str(e)))"
+    if anchor not in source:
+        raise ValueError("Unexpected upstream capture error handler")
+    source = source.replace(anchor, anchor + "\n                pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)")
     if os.environ.get("LC_SOFTWARE_GL") == "1":
         anchor = "        try: b = p.chromium.launch(channel='chrome', headless=True, args=args)"
         if source.count(anchor) != 1:
