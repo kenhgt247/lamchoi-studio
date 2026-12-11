@@ -1,0 +1,50 @@
+name: Local VieNeu voice verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'voice_engine.py'
+      - 'projects/voice-samples.json'
+      - 'tests/test_voice_engine.py'
+      - '.github/workflows/voice.yml'
+  workflow_dispatch:
+    inputs:
+      precision:
+        type: choice
+        options: [int8, fp32]
+        default: int8
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_voice_engine.py
+      - run: python -m pip install ./vendor/cit-voice-studio
+      - name: Inspect local preset catalog
+        run: python voice_engine.py voices
+      - name: Download model and synthesize two voices locally
+        run: python voice_engine.py render --allow-model-download --precision "${{ inputs.precision || 'int8' }}" --output output/voice-online
+      - name: Restart engine in offline mode and synthesize again
+        run: python voice_engine.py render --precision "${{ inputs.precision || 'int8' }}" --output output/voice-offline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-verification
+          path: |
+            output/voice-online/
+            output/voice-offline/
+          if-no-files-found: warn
+          retention-days: 7

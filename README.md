@@ -56,3 +56,15 @@ Xem THIRD_PARTY.md và upstream-lock.json. Ba repo được ghim commit, lưu b�
 
 ## World Editor v0.1
 Giới hạn: mẫu làng quê, tối đa 6 nhà, 5 ruộng, 4 người, 20 giây. Hai nhân vật chính không xóa được. Biên tập trên bản đồ X/Z, không phải gizmo kéo trong viewport 3D. Bản nháp JSON chỉ dùng để xem thử game/phim, chưa nối với lệnh render/voice/compose. Các màu nền/đường/ao và màu áo/mái có tác dụng trên mô hình hiện tại; các tài nguyên cố định vẫn thuộc mẫu làng. Không có AI sinh nội dung. Chạy `node --test tests/editor.test.mjs` và `python tests/editor_browser.py` sau prepare để kiểm tra.
+
+## Kiểm chứng Voice Engine độc lập
+Dùng đúng VieNeu v3 Turbo từ CIT đã ghim, ONNX CPU 48 kHz, không dùng API inference. Preset đọc từ JSON gốc. Model phải tải lần đầu; không gửi câu thoại đến dịch vụ TTS. INT8 giảm bộ nhớ, có thể cần FP32 nếu CPU không hỗ trợ tốt. Hai preset thử là giọng nam/nữ có sẵn, không giả giọng trẻ em hay người cao tuổi.
+
+```sh
+python -m pip install ./vendor/cit-voice-studio
+python voice_engine.py voices
+python voice_engine.py render --allow-model-download --precision int8
+python voice_engine.py render --precision int8
+```
+
+WAV và report.json ở output/voice/. Báo cáo đo thời lượng, mức tín hiệu, clipping và tốc độ. Workflow Local VieNeu voice verification tải cache rồi khởi động lại trong chế độ offline. Đây là kiểm tra kỹ thuật, cần nghe thật trước khi công nhận chất lượng. Chưa ghép audio vào bản MP4 của World Editor. Giữ watermark mặc định của upstream.

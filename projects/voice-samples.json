@@ -1,0 +1,17 @@
+{
+  "title": "Kiểm thử giọng Việt",
+  "lines": [
+    {
+      "id": "an-01",
+      "voice": "Hải Đăng",
+      "say": "Bà ơi, cháu về rồi!",
+      "at": 1
+    },
+    {
+      "id": "ba-01",
+      "voice": "Ngọc Linh",
+      "say": "Về đây, cháu ơi. Bà đang đợi cháu.",
+      "at": 7
+    }
+  ]
+}

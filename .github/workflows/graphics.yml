@@ -2,6 +2,16 @@ name: Original graphics verification
 on:
   push:
     branches: [main]
+    paths:
+      - 'studio/**'
+      - 'studio.py'
+      - 'tests/editor*'
+      - 'tests/test_studio.py'
+      - 'tests/test_village.py'
+      - 'requirements-render.txt'
+      - 'vendor/**'
+      - 'upstream-lock.json'
+      - '.github/workflows/graphics.yml'
   workflow_dispatch:
 permissions:
   contents: read
