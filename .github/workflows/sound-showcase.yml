@@ -1,0 +1,76 @@
+name: Sound Studio MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/sound*'
+      - 'audio_design.py'
+      - 'tests/sound*'
+      - 'tests/test_audio_design.py'
+      - '.github/workflows/sound-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/sound.test.mjs tests/emotions.test.mjs tests/interactions.test.mjs tests/rig.test.mjs tests/cinema.test.mjs tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs tests/speech.test.mjs tests/film.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python -m unittest discover -s tests -p test_audio_design.py
+      - run: python tests/sound_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render processed voices and procedural ambience
+        run: python film_pipeline.py --project studio/editor/sound-showcase.json --output-dir output/sound-showcase --quality review
+      - name: Verify processed speech and normalize audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from multiscene_pipeline import audio_check
+          from film_pipeline import verify_video
+          import subprocess
+          root=Path('output/sound-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert v['audioDesign']['effects']==3 and v['audioDesign']['voiceAdjustments']==4
+          report=json.loads((root/'audio/report.json').read_text(encoding='utf-8'))
+          tracks=json.loads((root/'speech-animation.json').read_text(encoding='utf-8'))
+          assert all(r['sourceSha256']!=r['sha256'] and abs(r['durationSec']-s['duration'])<.00001 for r,s in zip(report['lines'],tracks))
+          assert v['voiceLines']==4 and abs(v['final']['durationSec']-20)<.2
+          subprocess.run(['ffmpeg','-v','error','-i',str(root/'lamchoi-film.mp4'),'-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-y',str(root/'sound-studio.mp4')],check=True)
+          v['normalizedFinal']=verify_video(root/'sound-studio.mp4',540,960,30,20)
+          v['normalizedAudio']=audio_check(root/'sound-studio.mp4')
+          (root/'verification.json').write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sound-showcase-mp4
+          path: |
+            output/sound-showcase/sound-studio.mp4
+            output/sound-showcase/verification.json
+            output/sound-showcase/project.json
+            output/sound-showcase/audio/report.json
+            output/sound-showcase/sound-bed.wav
+            output/sound-showcase/speech-animation.json
+          if-no-files-found: error
+          retention-days: 7

@@ -14,6 +14,7 @@ from fractions import Fraction
 import studio
 from voice_engine import inspect_wav, catalog
 from speech_animation import build_speech
+from audio_design import prepare_voices, mix_background
 ROOT=studio.ROOT
 DEFAULT=ROOT/"studio/worlds/village/project.json"
 
@@ -91,16 +92,18 @@ def main():
     write_json(run_dir/"project.json",p)
     audio=run_dir/"audio"
     audio.mkdir()
+    source_audio=run_dir/"audio-source"
     print("EXPORT_DIR:",run_dir,flush=True)
     print("LC_STAGE:voice",flush=True)
     rows=voice_lines(p)
     if rows:
         voice_job=run_dir/"voice-job.json"
         write_json(voice_job,{"lines":rows})
-        cmd=[sys.executable,ROOT/"voice_engine.py","render","--project",voice_job,"--output",audio,"--precision",args.precision]
+        cmd=[sys.executable,ROOT/"voice_engine.py","render","--project",voice_job,"--output",source_audio,"--precision",args.precision]
         if args.allow_model_download:cmd.append("--allow-model-download")
         studio.run(*cmd)
-        report=json.loads((audio/"report.json").read_text(encoding="utf-8"))
+        report=json.loads((source_audio/"report.json").read_text(encoding="utf-8"))
+        report=prepare_voices(p,report,source_audio,audio)
     else:
         report={"lines":[]}
     manifest=make_manifest(p,report,audio)
@@ -121,6 +124,7 @@ def main():
     finally:
         snapshot.unlink(missing_ok=True)
     film=run_dir/"film.mp4"
+    sound_report=mix_background(film,p,run_dir)
     raw=verify_video(film,w,h,fps,p["duration"])
     # Use the pinned upstream NarratedFilm component, including ducking and embedded Vietnamese fonts.
     print("LC_STAGE:compose",flush=True)
@@ -139,7 +143,7 @@ def main():
     # Extract samples of the composed video (caption and scene review).
     for i,t in enumerate((1.5,7.5,13.5)):
         studio.run("ffmpeg","-v","error","-ss",t,"-i",final,"-frames:v",1,"-y",run_dir/f"review-{i+1}.png")
-    write_json(run_dir/"verification.json",dict(quality=args.quality,raw=raw,final=result,voiceLines=len(manifest["lines"]),speechAnimation="wav-rms-30fps",projectSha256=hashlib.sha256((run_dir/"project.json").read_bytes()).hexdigest(),note="Technical verification; word-level caption timing is approximate. Listen and inspect final film."))
+    write_json(run_dir/"verification.json",dict(quality=args.quality,raw=raw,final=result,voiceLines=len(manifest["lines"]),speechAnimation="wav-rms-30fps",audioDesign=sound_report,projectSha256=hashlib.sha256((run_dir/"project.json").read_bytes()).hexdigest(),note="Technical verification; word-level caption timing is approximate. Listen and inspect final film."))
     print("PASS:",final,flush=True)
 
 if __name__=="__main__":

@@ -1,4 +1,5 @@
 import {SCRIPT_HANDOFF} from './script.mjs';
+import {connectSound} from './sound-ui.mjs';
 import {connectEmotions} from './emotion-ui.mjs';
 import {connectInteractions} from './interaction-ui.mjs';
 import {connectGame} from './game-ui.mjs';
@@ -105,7 +106,7 @@ for(const k of ["game","film"])$(k).onclick=()=>{mode=k;rendered=false;$("game")
 $("seek").onclick=()=>{try{if(mode!=="film"||!rendered)throw Error("Chọn Phim và cập nhật cảnh 3D trước");const h=$("view").contentWindow.__papercraft,t=Number($("time").value);h.restart();h.step(t);$("view-status").textContent="Khung hình tại "+t.toFixed(1)+" giây";status("Đã xem khung hình")}catch(e){status(e.message,true)}};
 $("time").oninput=()=>{$("time-label").value=Number($("time").value).toFixed(1)+" s";drawTracks()};
 $("title").onchange=()=>{project.title=$("title").value;notify()};
-$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id)||project.game?.giver===project.characters[selected.i].id||project.emotions.some(e=>e.actor===project.characters[selected.i].id))){status("Đổi nhân vật của lời thoại, hành động hoặc nhiệm vụ trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
+$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id)||project.game?.giver===project.characters[selected.i].id||project.emotions.some(e=>e.actor===project.characters[selected.i].id))){status("Đổi nhân vật của lời thoại, hành động hoặc nhiệm vụ trước khi xóa",true);return;}if(selected.kind==='lines'&&project.sound){delete project.sound.voices[project.lines[selected.i].id];}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
 function filterAssets(){const root=$("asset-type"),before=root.value,q=$("asset-search").value.trim().toLocaleLowerCase("vi");root.replaceChildren();for(const p of PROPS.filter(p=>(p.name+" "+p.category+" "+p.id).toLocaleLowerCase("vi").includes(q))){const o=document.createElement("option");o.value=p.id;o.textContent=p.category+" · "+p.name;root.append(o)}if([...root.options].some(o=>o.value===before))root.value=before;document.querySelector("[data-add=props]").disabled=!root.options.length;$("asset-count").textContent=root.options.length+"/"+PROPS.length+" tài nguyên"}
 $("asset-search").oninput=filterAssets;filterAssets();
 for(const b of document.querySelectorAll("[data-add]"))b.onclick=()=>add(b.dataset.add);
@@ -117,6 +118,7 @@ $("file").onchange=async()=>{try{const file=$("file").files[0];if(!file)return;i
 $("reset").onclick=()=>{if(!confirm("Đưa bản nháp về mẫu gốc? Tệp đã xuất không bị ảnh hưởng."))return;project=clone(original);selected={kind:"houses",i:0};redraw();notify()};
 try{const res=await fetch("../worlds/village/project.json");if(!res.ok)throw Error("Không tải được mẫu");original=validateProject(await res.json());project=clone(original);try{const saved=localStorage.getItem(SAVE_KEY);if(saved)project=validateProject(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc",true)}const handoff=sessionStorage.getItem(SCRIPT_HANDOFF);if(handoff){sessionStorage.removeItem(SCRIPT_HANDOFF);try{const h=JSON.parse(handoff);if(h.kind==="game")project=validateProject(h.project)}catch(e){status(e.message,true)}}redraw();status("Sẵn sàng · chỉnh sửa rồi cập nhật 3D");}catch(e){status(e.message,true)}
 
+connectSound({getProject:()=>valid(),commit:sound=>{project=validateProject({...project,sound});redraw();notify()},status});
 connectEmotions({getProject:()=>valid(),commit:emotions=>{const cinema={...project.cinema,motion:emotions.length&&project.cinema.motion==='classic'?'natural':project.cinema.motion};project=validateProject({...project,cinema,emotions});redraw();notify()},status});
 connectInteractions({getProject:()=>valid(),commit:interactions=>{project=validateProject({...project,interactions});redraw();notify()},status});
 connectGame({getProject:()=>valid(),commit:game=>{project=validateProject({...project,game});redraw();notify()},status});
