@@ -35,7 +35,14 @@ try:
             if name=="golden":
                 e=state["animation"]["ba"]["expression"]
                 assert e["headParts"]>=7 and abs(e["headPitch"])<.2,e
-                assert abs(state["cinema"]["fov"]-32)<.1,state
+                # Papercraft transforms the reference lens for the output aspect.
+                import math
+                c=state["cinema"]
+                a=c["aspect"]
+                ty=math.tan(math.radians(32/2))
+                if a<1:ty/=a*c["frameMagnification"]
+                expected=math.degrees(2*math.atan(ty))
+                assert abs(c["fov"]-expected)<.1 and abs(c["frameFov"]-expected)<.1,state
             page.locator("#view").screenshot(path=str(out/("cinema-"+name+".png")))
         assert not errors,errors
         b.close()
