@@ -55,7 +55,8 @@ class JobController:
             source.write_text(json.dumps(payload,ensure_ascii=False),encoding="utf-8")
             dest=path/"result"
             if kind=="film":
-                cmd=[sys.executable,str(ROOT/"film_pipeline.py"),"--project",str(source),"--output-dir",str(dest),"--quality",quality,"--precision",precision]
+                pipeline="multiscene_pipeline.py" if payload.get("format")=="lamchoi-multiscene-v1" else "film_pipeline.py"
+                cmd=[sys.executable,str(ROOT/pipeline),"--project",str(source),"--output-dir",str(dest),"--quality",quality,"--precision",precision]
             else:
                 cmd=[sys.executable,str(ROOT/"voice_engine.py"),"render","--project",str(source),"--output",str(dest),"--precision",precision]
             if download:cmd.append("--allow-model-download")
