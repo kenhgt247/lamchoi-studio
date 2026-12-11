@@ -1,5 +1,50 @@
 # Làm Chơi Studio
 
-Dự án độc lập cho game 3D và phim hoạt hình, sử dụng các công nghệ mã nguồn mở với đầy đủ ghi công. Không sử dụng dịch vụ AI qua mạng khi chạy.
+Nền tảng độc lập cho phim hoạt hình và game 3D. Giai đoạn foundation: dùng nguyên bộ máy đồ họa Papercraft, bộ giọng VieNeu trong CIT Voice Studio và lớp dựng phim Remotion Cường IT. Không thay bằng Canvas giả 3D hay giọng đọc trình duyệt.
 
-Đang xây dựng nền tảng và kiểm chứng đồ họa Papercraft nguyên bản trước khi tích hợp giọng nói và dựng phim.
+## Chạy trên Windows / Linux
+
+Cần Git, Python 3.12, Node.js 22, FFmpeg. Lần đầu cần Internet để lấy mã nguồn, thư viện và trọng số AI. Không có API dịch vụ giọng nói, không có khóa API.
+
+```sh
+git clone --recurse-submodules https://github.com/kenhgt247/lamchoi-studio.git
+cd lamchoi-studio
+git submodule update --init --recursive
+python -m pip install -r requirements-render.txt
+python -m playwright install chromium
+python studio.py prepare
+python studio.py serve
+```
+
+Mở http://127.0.0.1:8765. Hai mẫu gốc: countryside (game WASD), MoTrangWeb (phim). Đây là màn hình kiểm chứng công nghệ, chưa phải trình biên tập kéo thả. Đóng cửa sổ terminal để dừng server. Windows có thể chạy START-GRAPHICS.cmd sau khi cài công cụ.
+
+```sh
+python studio.py still
+python studio.py render
+```
+
+Ảnh và phim được ghi vào output/. Render dùng capture.py gốc, không ghi hình màn hình ngẫu nhiên. GitHub Actions kiểm tra ảnh game và phim; xem artifact graphics-reference tại Actions.
+
+## Giọng nói và dựng phim
+
+Cài môi trường Python riêng cho CIT (ví dụ .venv) rồi chạy:
+
+```sh
+python -m pip install ./vendor/cit-voice-studio
+python studio.py voice --allow-model-download
+python studio.py voice
+python studio.py compose
+```
+
+Lệnh đầu cho phép VieNeu tải trọng số nếu thiếu; lệnh voice mặc định yêu cầu cache offline (HF_HUB_OFFLINE=1). Lệnh compose cần phim đã render, giọng đã tạo, Node và npm; lần đầu npm ci tải thư viện. Nếu lời đọc quá dài hoặc chồng cảnh, lệnh voice dừng và yêu cầu sửa kịch bản thay vì bỏ qua. Chỉnh projects/narration.json hoặc truyền --narration cho voice; giữ ID an toàn, thời gian và lời đọc riêng. Phim mẫu 45s dọc 1080x1920. Không có chức năng sinh phim/game từ prompt trong foundation.
+
+## Nguồn và giấy phép
+
+Xem THIRD_PARTY.md và upstream-lock.json. Ba repo được ghim commit, lưu bằng Git submodule, giữ LICENSE/NOTICE gốc. Không tuyên bố sở hữu mã nguồn upstream. Remotion và trọng số mô hình có điều khoản riêng; kiểm tra trước khi phân phối thương mại. Không bao gồm trọng số AI trong Git. Tôn trọng quyền sử dụng mẫu giọng.
+
+## Nghiệm thu
+
+- CI: ảnh 1600x900 và 1080x1920 phải render qua hook gốc, không có lỗi tải script.
+- Đánh giá trực quan từng ảnh trước khi xây giao diện biên tập.
+- Kiểm tra giọng tiếng Việt thật và phim cuối có audio, phụ đề, đúng thời gian. Chưa xác nhận các bước này chạy thành công.
+- Giữ repo lamchoi hiện hành độc lập.

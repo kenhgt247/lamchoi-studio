@@ -1,0 +1,11 @@
+[submodule "vendor/papercraft"]
+	path = vendor/papercraft
+	url = https://github.com/xikhar/papercraft.git
+
+[submodule "vendor/cit-voice-studio"]
+	path = vendor/cit-voice-studio
+	url = https://github.com/Cuongyd196/cit-voice-studio.git
+
+[submodule "vendor/remotion-cuongit-template"]
+	path = vendor/remotion-cuongit-template
+	url = https://github.com/Cuongyd196/remotion-cuongit-template.git

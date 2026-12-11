@@ -1,0 +1,17 @@
+[
+  {
+    "path": "vendor/papercraft",
+    "repo": "xikhar/papercraft",
+    "commit": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8"
+  },
+  {
+    "path": "vendor/cit-voice-studio",
+    "repo": "Cuongyd196/cit-voice-studio",
+    "commit": "6d474b5e0397f9d738e7d2100c8a3efda1a25a16"
+  },
+  {
+    "path": "vendor/remotion-cuongit-template",
+    "repo": "Cuongyd196/remotion-cuongit-template",
+    "commit": "07a9e3eca96c61483be967e6395b44c97fbae125"
+  }
+]

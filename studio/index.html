@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Làm Chơi Studio | Foundation</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;color:#eae7de;background:#171b1a}*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #373c37;padding:16px 24px;background:#202622}h1{font-size:18px;margin:0;letter-spacing:.06em}small{color:#9fa9a0}main{display:grid;grid-template-columns:250px 1fr;gap:18px;padding:18px;height:calc(100dvh - 68px)}aside{border:1px solid #373c37;border-radius:12px;background:#202622;padding:16px;overflow:auto}h2{font-size:13px;text-transform:uppercase;color:#9fa9a0;letter-spacing:.09em}button,a{font:inherit}button{background:#2c362e;color:#eae7de;border:1px solid #465447;border-radius:8px;cursor:pointer;text-align:left;padding:12px;width:100%;margin:4px 0}button[aria-pressed=true]{border-color:#b4c792;background:#3b4a37}a{color:#c8dca5}p{line-height:1.6;color:#c3cbc2}section{min-width:0;display:flex;flex-direction:column;gap:10px}iframe{border:1px solid #373c37;background:#222;border-radius:12px;width:100%;flex:1;min-height:300px}footer{display:flex;justify-content:space-between;align-items:center;gap:12px}code{font-size:12px;overflow-wrap:anywhere}@media(max-width:720px){main{height:auto;grid-template-columns:1fr}iframe{min-height:65dvh}}
+</style></head><body><header><h1>LÀM CHƠI / STUDIO</h1><small>Foundation · Kiểm chứng công nghệ gốc</small></header>
+<main><aside><h2>Mẫu đồ họa</h2>
+<button data-page="templates/popup-3d/index.html" aria-pressed="true">Thế giới giấy 3D<br><small>Game mẫu Papercraft</small></button>
+<button data-page="films/MoTrangWeb/index.html?aspect=9:16" aria-pressed="false">Mở một trang web<br><small>Phim mẫu Cường IT</small></button>
+<h2>Điều khiển</h2><button id="reload">Khởi động lại cảnh</button><button id="full">Toàn màn hình</button>
+<p>Game: WASD hoặc phím mũi tên. Nhấn vào cảnh để nhận phím điều khiển.</p><h2>Xuất phim</h2><p>Chạy <code>python studio.py render</code> trong terminal để render từng khung hình. Phần giọng nói chạy trực tiếp qua VieNeu trên máy.</p>
+<p>Đây là mẫu upstream, không phải cảnh do Làm Chơi tự thiết kế.</p></aside>
+<section><iframe title="Cảnh 3D gốc" id="scene" src="templates/popup-3d/index.html" allow="fullscreen" allowfullscreen></iframe><footer><small>Đồ họa Three.js cục bộ · Không có API dịch vụ AI</small><a id="open" href="templates/popup-3d/index.html" target="_blank" rel="noopener">Mở riêng cảnh ↗</a></footer></section></main>
+<script>
+const f=document.getElementById('scene'),link=document.getElementById('open');
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-page]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));f.src=b.dataset.page;link.href=b.dataset.page;}));
+document.getElementById('reload').onclick=()=>{f.src=f.src};
+document.getElementById('full').onclick=()=>{if(f.requestFullscreen)f.requestFullscreen().catch(()=>{});};
+</script></body></html>
