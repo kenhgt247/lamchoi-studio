@@ -38,7 +38,7 @@ for(const f of W.fields)for(let z=f.z-f.d/2+1;z<f.z+f.d/2;z+=2)for(let x=f.x-f.w
 }
 const lotusArt=lotus(),lotusMat=H.printed(...lotusArt);
 for(let i=0;i<18;i++){const a=i*Math.PI*2/18;place(lotusArt,pond.x+Math.cos(a)*pond.rx*.76,pond.z+Math.sin(a)*pond.rz*.76,{scale:.7+r()*.4,sway:.25,materials:lotusMat});}
-const bambooArt=bamboo(),bambooMat=H.printed(...bambooArt);
+const bambooArt=bamboo(),bambooMat=H.printed(...bambooArt,{cross:true});
 for(const [x,z] of [[-19,-15],[-22,-10],[-9,-24],[-5,-26],[15,-25],[19,-22],[-20,7],[21,11]])place(bambooArt,x,z,{cross:true,scale:.8+r()*.25,sway:.6,materials:bambooMat});
 for(const [x,z] of [[-10,-10],[7,-10],[-22,-20],[20,-16],[-21,0],[21,2],[-9,11],[13,12],[-18,-27],[2,-30]]){
  const h=5+r()*2;place([EX.shape.tree(r,{w:h*.88,h,lobes:8,canopy:.76,trunk:.25}),EX.paintTree({leaf:'#688b4f',trunk:'#785537',ink:W.ink},{trunkTop:.24})],x,z,{cross:true,sway:.5,solid:.45});
@@ -63,8 +63,8 @@ talk.onclick=greet;
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!film)greet();});
 if(capture)hud.remove();
 if(film){
- H.setCameraController((time,dt,{camera,target,setFocus})=>{const s=sample(project.shots,time);const pos=polarCameraPos({target:s.target,azim:s.azim,pitchDeg:s.pitch,dist:s.dist,time:0,drift:0});target.set(...s.target);camera.position.set(...pos);camera.lookAt(target);setFocus(...s.target);});
- H.onStep((t,dt)=>{const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));const moving=Math.hypot(a.x-b.x,a.z-b.z)>.001;an.h.group.position.set(a.x,0,a.z);an.h.group.rotation.y=moving?Math.atan2(a.x-b.x,a.z-b.z):Math.PI;an.doll.userData.stride(Math.hypot(a.x,a.z-8),moving?1:0);if(!capture){const l=project.lines.filter(l=>l.at<=t).at(-1);message.textContent=l&&t-l.at<2.6?l.show:'Đường về làng';}});
+ H.setCameraController((time,dt,{camera,target,setFocus,lights,fitShadow,shadowAt})=>{const s=sample(project.shots,time);const pos=polarCameraPos({target:s.target,azim:s.azim*Math.PI/180,pitchDeg:s.pitch,dist:s.dist,time:0,drift:0});target.set(...s.target);camera.position.set(...pos);camera.lookAt(target);setFocus(...s.target);if(target.distanceTo(shadowAt)>2){shadowAt.copy(target);fitShadow(lights,shadowAt);}});
+ H.onStep((t,dt)=>{const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));const moving=Math.hypot(a.x-b.x,a.z-b.z)>.001;an.h.group.position.x=a.x;an.h.group.position.z=a.z;an.h.group.rotation.y=moving?Math.atan2(a.x-b.x,a.z-b.z):(t<3?Math.PI:1.05);an.doll.userData.stride(Math.hypot(a.x,a.z-8),moving?1:0);if(!capture){const l=project.lines.filter(l=>l.at<=t).at(-1);message.textContent=l&&t-l.at<2.6?l.show:'Đường về làng';}});
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
