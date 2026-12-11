@@ -7,7 +7,7 @@ export function connectExport({getProject,getLine}){
  function controls(){$("render-start").disabled=!token||busy;$("voice-preview").disabled=!token||busy}
  function clearMedia(){for(const id of ["render-video","render-audio"]){const m=$(id);m.pause();m.removeAttribute("src");m.load();m.hidden=true}$("render-links").replaceChildren()}
  function showJob(j){
-  active=j.id;busy=j.state==="running";controls();progress.hidden=!busy;stage.textContent=busy?((j.logs.filter(l=>l.startsWith("LC_SCENE:")).at(-1)?.slice(9)||"")+" · Đang "+(stages[j.stage]||"xử lý").toLowerCase()+"…").replace(/^ · /,""):j.state==="success"?"Hoàn thành · đã kiểm tra kết quả":"Thất bại · xem thông báo bên dưới";
+  active=j.id;busy=j.state==="running";controls();progress.hidden=!busy;stage.textContent=busy?((j.scene?j.scene+" · ":"")+"Đang "+(stages[j.stage]||"xử lý").toLowerCase()+"…"):j.state==="success"?"Hoàn thành · đã kiểm tra kết quả":"Thất bại · xem thông báo bên dưới";
   log.hidden=false;log.textContent=j.logs.join("\n");log.scrollTop=log.scrollHeight;
   if(j.state==="success"){
    clearMedia();const prefix="/studio-local/jobs/"+j.id+"/";

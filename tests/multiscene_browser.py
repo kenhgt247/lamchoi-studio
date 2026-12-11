@@ -16,10 +16,16 @@ try:
         origin=f"http://127.0.0.1:{server.server_port}"
         page.goto(origin+"/editor/movie.html")
         page.wait_for_function("document.querySelector('#duration').textContent==='60 giây'")
+        page.locator("#duplicate").click()
+        assert page.locator("#duration").inner_text()=="80 giây"
+        page.once("dialog",lambda d:d.accept())
+        page.locator("#remove").click()
+        assert page.locator("#duration").inner_text()=="60 giây"
         page.locator("#scene-list .scene-card").nth(1).click()
         page.locator("#up").click()
         assert page.locator("#scene-list .scene-card").first.inner_text().startswith("1. Bên ao sen")
         page.locator("#down").click()
+        page.locator("#transition").select_option("fade")
         page.locator("#save").click()
         page.reload()
         page.wait_for_function("document.querySelector('#duration').textContent==='60 giây'")

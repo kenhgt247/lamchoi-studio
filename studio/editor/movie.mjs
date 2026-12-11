@@ -21,10 +21,10 @@ function draw(){
  movie.scenes.forEach((s,i)=>{const b=button((i+1)+". "+s.title,()=>select(i),"scene-card"+(i===index?" active":""));const small=document.createElement("small");small.textContent=(i*20)+"–"+((i+1)*20)+"s · "+(s.transition==="fade"?"Mờ qua đen":"Cắt");b.append(small);list.append(b);track.append(button((i*20)+"s · "+s.title,()=>select(i),i===index?"active":""))});
  const root=$("dialogues");root.replaceChildren();current().project.lines.forEach((l,i)=>{
  const d=document.createElement("div");d.className="dialogue";const cap=document.createElement("small");cap.textContent=l.at+"s · "+current().project.characters.find(c=>c.id===l.speaker).name;d.append(cap);
- const say=document.createElement("textarea");say.value=l.say;say.maxLength=250;say.setAttribute("aria-label","Lời thoại "+(i+1));say.onchange=()=>change(s=>{const x=s.project.lines[i];x.say=say.value;x.show=s.project.characters.find(c=>c.id===x.speaker).name+": "+say.value});d.append(say);root.append(d)
+ const say=document.createElement("textarea");say.value=l.say;say.maxLength=250;say.setAttribute("aria-label","Lời thoại "+(i+1));say.onchange=()=>change(s=>{const x=s.project.lines[i];x.say=say.value;x.show=s.project.characters.find(c=>c.id===x.speaker).name+": "+say.value});d.append(say);const gesture=document.createElement("select");gesture.setAttribute("aria-label","Cử chỉ lời thoại "+(i+1));for(const [id,name] of [["talk","Nói chuyện"],["wave","Vẫy tay"],["calm","Nhẹ nhàng"],["none","Không cử chỉ tay"]]){const o=document.createElement("option");o.value=id;o.textContent=name;gesture.append(o)}gesture.value=l.gesture;gesture.onchange=()=>change(s=>s.project.lines[i].gesture=gesture.value);d.append(gesture);root.append(d)
  });
 }
-function addScene(p){safe(()=>{const m=copy(movie);m.scenes.push({id:"scene-"+crypto.randomUUID(),title:p.title,transition:"fade",project:p});commit(m,m.scenes.length-1)})}
+function addScene(p){safe(()=>{const m=copy(movie);m.scenes.push({id:"scene-"+crypto.randomUUID().replaceAll("-",""),title:p.title,transition:"fade",project:p});commit(m,m.scenes.length-1)})}
 async function file(input,fn){try{const f=input.files[0];if(!f)return;if(f.size>100000)throw Error("Tệp quá lớn");fn(JSON.parse(await f.text()))}catch(e){status(e.message)}finally{input.value=""}}
 $("movie-title").onchange=()=>change((s,m)=>m.title=$("movie-title").value);
 $("scene-title").onchange=()=>change(s=>s.title=$("scene-title").value);

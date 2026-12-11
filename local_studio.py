@@ -83,6 +83,8 @@ class JobController:
                         log.write(line);log.flush()
                         line=line.strip()
                         with self.lock:
+                            if line.startswith("LC_SCENE:"):
+                                job["scene"]=line[9:]
                             if line.startswith("LC_STAGE:") and line[9:] in STAGES:
                                 job["stage"]=line[9:]
                             if line:job["logs"].append(line[-1200:])
@@ -102,7 +104,7 @@ class JobController:
             with self.lock:return self.view(jid,locked=True)
         j=self.jobs.get(jid)
         if j is None:return None
-        return {"id":jid,"kind":j["kind"],"state":j["state"],"stage":j["stage"],"logs":list(j["logs"]),
+        return {"id":jid,"kind":j["kind"],"state":j["state"],"stage":j["stage"],"scene":j.get("scene"),"logs":list(j["logs"]),
                 "files":sorted(FILES[j["kind"]]) if j["state"]=="success" else []}
     def current(self):
         with self.lock:
