@@ -100,10 +100,11 @@ def serve(port):
         print(f"http://127.0.0.1:{port}/", flush=True)
         server.serve_forever()
 
-def capture(page, shot, size, extra=()):
+def capture(page, shot, size, extra=(), output_dir=OUT):
     if not (WEB / page.split("?", 1)[0]).exists():
         raise RuntimeError("Chạy prepare trước")
-    OUT.mkdir(exist_ok=True)
+    output_dir = Path(output_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
     script = BUILD / "capture.py"
     source = (PC / "scripts/capture.py").read_text(encoding="utf-8")
     source = source.replace("timeout=300)", "timeout=15000, polling=250)")
@@ -119,7 +120,7 @@ def capture(page, shot, size, extra=()):
         source = source.replace(anchor, "        args += ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']\n" + anchor)
     script.write_text(source, encoding="utf-8")
     run(sys.executable, script, WEB, shot,
-        "--page", page, "--out", OUT, "--size", size, *extra)
+        "--page", page, "--out", output_dir, "--size", size, *extra)
 
 def validate_script(data):
     duration = data.get("duration")

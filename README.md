@@ -68,3 +68,6 @@ python voice_engine.py render --precision int8
 ```
 
 WAV và report.json ở output/voice/. Báo cáo đo thời lượng, mức tín hiệu, clipping và tốc độ. Workflow Local VieNeu voice verification tải cache rồi khởi động lại trong chế độ offline. Đây là kiểm tra kỹ thuật, cần nghe thật trước khi công nhận chất lượng. Chưa ghép audio vào bản MP4 của World Editor. Giữ watermark mặc định của upstream.
+
+## Film Studio v0.1
+World Editor hỗ trợ chọn preset giọng ở thuộc tính nhân vật và chọn nhân vật nói ở từng lời thoại. JSON cũ tự gán An/Hải Đăng và Bà/Ngọc Linh. Xuất JSON, sau đó từ repo chạy `python film_pipeline.py --project đường-dẫn.json --allow-model-download` lần đầu, các lần sau bỏ cờ tải. `--quality review` dựng nguồn 540x960 15fps và xuất 540x960 30fps; `--quality full` dựng và xuất 1080x1920 30fps. Chuẩn bị bằng `python studio.py prepare` sau khi cập nhật repo. Cần ffmpeg/ffprobe, Node, Python, dependencies đồ họa và VieNeu. Remotion cài lần đầu qua npm; không có API inference. Mỗi lần xuất lưu riêng ở output/film-...; gồm snapshot JSON, WAV, MP4 nền, MP4 cuối, SRT và kiểm tra ffprobe. Không sửa mẫu gốc. Lời quá dài dừng trước render; chưa lip-sync theo âm vị; phụ đề từng từ ước tính từ thời lượng. UI chưa có nút dựng MP4 trực tiếp, CLI mới là đường xuất. Kiểm tra quyền sử dụng Remotion và preset trước phân phối thương mại.

@@ -1,3 +1,4 @@
+import {VOICES} from './voices.mjs';
 import {validateProject,DRAFT_KEY,SAVE_KEY,moveItem} from './project.mjs';
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",clone=v=>JSON.parse(JSON.stringify(v));
 let original,project,selected={kind:"houses",i:0},mode="game",previewToken=0,drag=null,rendered=false;
@@ -6,6 +7,7 @@ function notify(){status("Bản nháp đã thay đổi · nhấn Cập nhật 3D
 function valid(){return validateProject(project)}
 function btn(label,fn,cls=""){const b=document.createElement("button");b.textContent=label;b.className=cls;b.onclick=fn;return b}
 function input(label,type,value,fn,options={}){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.type=type;i.value=value;for(const [k,v] of Object.entries(options))i.setAttribute(k,v);i.addEventListener("change",()=>{const v=type==="number"?i.valueAsNumber:i.value;if(type==="number"&&(!Number.isFinite(v)||!i.validity.valid)){status(label+" không hợp lệ",true);i.value=value;return}fn(v);});l.append(i);return l}
+function choice(label,value,options,fn){const l=document.createElement("label"),s=document.createElement("select");l.textContent=label;for(const [id,name] of options){const o=document.createElement("option");o.value=id;o.textContent=name;s.append(o)}s.value=value;s.onchange=()=>fn(s.value);l.append(s);return l}
 const edit=(o,k,v)=>{o[k]=v;notify();drawMap();drawObjects();drawTracks()};
 function list(k){return k==="characters"?project.characters:k==="pond"?[project.world.pond]:k==="shots"||k==="walk"||k==="lines"?project[k]:project.world[k]}
 function title(k,i){return k==="houses"?"Nhà "+(i+1):k==="fields"?"Ruộng "+(i+1):k==="pond"?"Ao sen":k==="characters"?project.characters[i].name:k==="shots"?"Camera "+(i+1):k==="walk"?"Điểm đi "+(i+1):"Lời thoại "+(i+1)}
@@ -28,10 +30,10 @@ function drawProperties(){const {kind:k,i}=selected,o=list(k)[i],root=$("propert
  if(k==="houses"){add("Rộng","w",3,8);add("Dài","d",2.5,6);add("Cao tường","wallH",2,4.5);add("Cao mái","roofH",1,3);add("Xoay (radian)","yaw",-3.14,3.14,.01);col("Màu mái","roof")}
  if(k==="fields"){add("Rộng","w",3,16);add("Dài","d",3,14)}
  if(k==="pond"){add("Bán kính ngang","rx",2,10);add("Bán kính dọc","rz",2,9)}
- if(k==="characters"){text("Tên","name",40);add("Tỷ lệ","scale",.7,1.5,.01);col("Áo","jacket");col("Mũ","hat");col("Quần","trousers")}
+ if(k==="characters"){text("Tên","name",40);add("Tỷ lệ","scale",.7,1.5,.01);col("Áo","jacket");col("Mũ","hat");col("Quần","trousers");root.append(choice("Giọng nói",o.voice,VOICES.map(v=>[v.id,v.id+" — "+v.description]),v=>edit(o,"voice",v)))}
  if(k==="shots"||k==="walk"||k==="lines"){if(k==="lines"||(i>0&&i<list(k).length-1))add("Thời điểm (s)","at",0,k==="lines"?19.99:20,.01)}
  if(k==="shots"){for(const [j,n]of ["Điểm nhìn X","Điểm nhìn Y","Điểm nhìn Z"].entries())root.append(input(n,"number",o.target[j],v=>{o.target[j]=v;notify()},{min:j===1?0:-25,max:j===1?7:25,step:.1}));add("Khoảng cách","dist",25,80);add("Góc ngang (°)","azim",-65,65);add("Góc cao (°)","pitch",25,65)}
- if(k==="lines"){text("Phụ đề","show",250);text("Lời đọc","say",250)}
+ if(k==="lines"){root.append(choice("Nhân vật nói",o.speaker,project.characters.map(c=>[c.id,c.name+" · "+c.voice]),v=>edit(o,"speaker",v)));text("Phụ đề","show",250);text("Lời đọc","say",250)}
  if(k==="walk"&&i===0){for(const n of root.querySelectorAll("input"))n.disabled=true;}
  $("delete").hidden=!(k==="houses"||k==="fields"||k==="lines"||(k==="characters"&&i>=2)||(["shots","walk"].includes(k)&&i>0&&i<list(k).length-1));
 }
@@ -40,8 +42,8 @@ function redraw(){$("title").value=project.title;drawObjects();drawMap();drawPal
 function add(k){try{const a=list(k),limit={houses:6,fields:5,characters:4,shots:12,walk:12,lines:12}[k];if(a.length>=limit)throw Error("Đã đạt giới hạn đối tượng");let v;
  if(k==="houses")v={x:10,z:9,w:5,d:4,wallH:3,roofH:2,roof:"#a64f37",yaw:0};
  else if(k==="fields")v={x:12,z:13,w:8,d:6};
- else if(k==="characters")v={id:"npc_"+Date.now(),name:"Người dân",x:4,z:7,jacket:"#657c53",hat:"#c8a467",trousers:"#4e5040",scale:1};
- else{const at=Number($("time").value);if(at<=0||at>=20||a.some(x=>Math.abs(x.at-at)<.01))throw Error("Chọn thời điểm khác giữa 0 và 20 giây");v=k==="shots"?{at,target:[0,1.5,0],dist:45,azim:0,pitch:45}:k==="walk"?{at,x:0,z:0}:{id:"line_"+Date.now(),at,show:"Lời thoại mới",say:"Lời thoại mới"};}
+ else if(k==="characters")v={id:"npc_"+Date.now(),name:"Người dân",x:4,z:7,jacket:"#657c53",hat:"#c8a467",trousers:"#4e5040",scale:1,voice:"Hải Đăng"};
+ else{const at=Number($("time").value);if(at<=0||at>=20||a.some(x=>Math.abs(x.at-at)<.01))throw Error("Chọn thời điểm khác giữa 0 và 20 giây");v=k==="shots"?{at,target:[0,1.5,0],dist:45,azim:0,pitch:45}:k==="walk"?{at,x:0,z:0}:{id:"line_"+Date.now(),at,speaker:"an",show:"Lời thoại mới",say:"Lời thoại mới"};}
  a.push(v);if(["shots","walk","lines"].includes(k))a.sort((a,b)=>a.at-b.at);notify();select(k,a.indexOf(v));
  }catch(e){status(e.message,true)}}
 function coords(e){const m=$("map"),p=m.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(m.getScreenCTM().inverse());return {x:Math.max(-22,Math.min(22,Math.round(q.x*10)/10)),z:Math.max(-25,Math.min(17,Math.round(q.y*10)/10))}}
@@ -55,7 +57,7 @@ for(const k of ["game","film"])$(k).onclick=()=>{mode=k;rendered=false;$("game")
 $("seek").onclick=()=>{try{if(mode!=="film"||!rendered)throw Error("Chọn Phim và cập nhật cảnh 3D trước");const h=$("view").contentWindow.__papercraft,t=Number($("time").value);h.restart();h.step(t);$("view-status").textContent="Khung hình tại "+t.toFixed(1)+" giây";status("Đã xem khung hình")}catch(e){status(e.message,true)}};
 $("time").oninput=()=>{$("time-label").value=Number($("time").value).toFixed(1)+" s";drawTracks()};
 $("title").onchange=()=>{project.title=$("title").value;notify()};
-$("delete").onclick=()=>{if($("delete").hidden)return;list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
+$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&project.lines.some(l=>l.speaker===project.characters[selected.i].id)){status("Đổi nhân vật nói của lời thoại trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
 for(const b of document.querySelectorAll("[data-add]"))b.onclick=()=>add(b.dataset.add);
 for(const [id,k]of [["add-shot","shots"],["add-walk","walk"],["add-line","lines"]])$(id).onclick=()=>add(k);
 $("save").onclick=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(valid()));status("Đã lưu bản nháp trên trình duyệt này")}catch(e){status(e.message,true)}};

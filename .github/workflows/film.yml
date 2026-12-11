@@ -1,0 +1,56 @@
+name: End-to-end film export
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'film_pipeline.py'
+      - '.github/workflows/film.yml'
+      - 'studio/remotion-entry.tsx'
+      - 'tests/film.test.mjs'
+  workflow_dispatch:
+    inputs:
+      quality:
+        type: choice
+        options: [review, full]
+        default: review
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/editor.test.mjs tests/film.test.mjs
+      - run: python -m unittest discover -s tests
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: ffmpeg -version
+      - run: python studio.py prepare
+      - name: Warm model using the verified voice path
+        run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Export a modified editor project offline
+        run: |
+          python -c "import json;from pathlib import Path;p=json.loads(Path('studio/worlds/village/project.json').read_text(encoding='utf-8'));p['title']='Đường về làng - Film Studio';p['world']['houses'][0]['roof']='#ad6942';Path('build/film-test.json').write_text(json.dumps(p,ensure_ascii=False),encoding='utf-8')"
+          python film_pipeline.py --project build/film-test.json --quality "${{ inputs.quality || 'review' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-export
+          path: output/film-*/
+          if-no-files-found: warn
+          retention-days: 7
