@@ -1,0 +1,9 @@
+GAME | Tìm quà trong rừng
+BOICANH | rừng núi
+NHIEMVU | Tìm ba món quà rồi gặp bà.
+KETTHUC | Cháu giỏi lắm! Đã tìm đủ quà.
+THOIGIAN | 120
+THUONG | 50
+VATPHAM | star | Ngôi sao | 10
+VATPHAM | book | Cuốn sách | 20
+VATPHAM | flower | Bông hoa | 30

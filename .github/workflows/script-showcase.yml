@@ -1,0 +1,66 @@
+name: Script Studio MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/script*'
+      - 'tests/script*'
+      - '.github/workflows/script-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/script.test.mjs tests/game.test.mjs tests/worlds.test.mjs tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python tests/script_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Compile text script and render real film
+        run: |
+          node studio/editor/script-cli.mjs studio/editor/script-film.txt > build/script-film.json
+          node studio/editor/script-cli.mjs studio/editor/script-game.txt > build/script-game.json
+          python multiscene_pipeline.py --project build/script-film.json --output-dir output/script-showcase --quality review
+      - name: Verify script film and audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('output/script-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert [s['project']['world']['theme'] for s in p['scenes']]==['school','forest']
+          assert v['sceneCount']==2 and v['voiceLines']==6
+          assert abs(v['final']['durationSec']-40)<.2 and v['audio']['mean_volumeDb']>=-35
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: script-showcase-mp4
+          path: |
+            output/script-showcase/lamchoi-film.mp4
+            output/script-showcase/verification.json
+            output/script-showcase/project.json
+            output/script-studio.png
+            build/script-game.json
+          if-no-files-found: error
+          retention-days: 7

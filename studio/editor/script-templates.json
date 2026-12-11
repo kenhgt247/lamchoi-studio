@@ -1,0 +1,779 @@
+{
+  "village": {
+    "id": "village",
+    "title": "Đường về làng",
+    "duration": 20,
+    "fps": 30,
+    "seed": 196,
+    "world": {
+      "ground": "#c5ca98",
+      "path": "#e6cba0",
+      "water": "#65a59c",
+      "rice": "#b6a342",
+      "ink": "#403324",
+      "bounds": {
+        "x0": -44,
+        "x1": 44,
+        "z0": -40,
+        "z1": 36
+      },
+      "pond": {
+        "x": -13,
+        "z": -4,
+        "rx": 8,
+        "rz": 6
+      },
+      "fields": [
+        {
+          "x": 12,
+          "z": 3,
+          "w": 12,
+          "d": 12
+        },
+        {
+          "x": 14,
+          "z": -13,
+          "w": 15,
+          "d": 10
+        },
+        {
+          "x": -13,
+          "z": -20,
+          "w": 15,
+          "d": 10
+        }
+      ],
+      "houses": [
+        {
+          "x": -7,
+          "z": -15,
+          "w": 5.6,
+          "d": 4.2,
+          "wallH": 3.3,
+          "roofH": 2.1,
+          "roof": "#a64f37",
+          "yaw": 0.12
+        },
+        {
+          "x": 4,
+          "z": -18,
+          "w": 6,
+          "d": 4.2,
+          "wallH": 3.6,
+          "roofH": 2.4,
+          "roof": "#b65e43",
+          "yaw": -0.12
+        },
+        {
+          "x": 9,
+          "z": -25,
+          "w": 5,
+          "d": 3.6,
+          "wallH": 3.1,
+          "roofH": 2,
+          "roof": "#914934",
+          "yaw": 0.2
+        }
+      ]
+    },
+    "characters": [
+      {
+        "id": "an",
+        "name": "An",
+        "x": 0,
+        "z": 8,
+        "jacket": "#436e82",
+        "hat": "#d9b06b",
+        "trousers": "#4e5040",
+        "scale": 1.15,
+        "voice": "Hải Đăng"
+      },
+      {
+        "id": "ba",
+        "name": "Bà",
+        "x": 2,
+        "z": -4,
+        "jacket": "#8d554f",
+        "hat": "#c5a16c",
+        "trousers": "#53443e",
+        "scale": 1.22,
+        "voice": "Ngọc Linh"
+      }
+    ],
+    "shots": [
+      {
+        "at": 0,
+        "target": [
+          0,
+          1.5,
+          4
+        ],
+        "dist": 54,
+        "azim": -8,
+        "pitch": 48
+      },
+      {
+        "at": 6,
+        "target": [
+          0,
+          1.6,
+          0
+        ],
+        "dist": 41,
+        "azim": -3,
+        "pitch": 42
+      },
+      {
+        "at": 13,
+        "target": [
+          1,
+          1.7,
+          -4
+        ],
+        "dist": 34,
+        "azim": 10,
+        "pitch": 43
+      },
+      {
+        "at": 20,
+        "target": [
+          0,
+          1.5,
+          -6
+        ],
+        "dist": 57,
+        "azim": 4,
+        "pitch": 49
+      }
+    ],
+    "walk": [
+      {
+        "at": 0,
+        "x": 0,
+        "z": 8
+      },
+      {
+        "at": 3,
+        "x": 0,
+        "z": 8
+      },
+      {
+        "at": 12,
+        "x": 0.6,
+        "z": -3.1
+      },
+      {
+        "at": 20,
+        "x": 0.6,
+        "z": -3.1
+      }
+    ],
+    "lines": [
+      {
+        "id": "01",
+        "at": 1,
+        "show": "An: Bà ơi, cháu về rồi!",
+        "say": "Bà ơi, cháu về rồi!",
+        "speaker": "an",
+        "gesture": "wave"
+      },
+      {
+        "id": "02",
+        "at": 7,
+        "show": "Bà: Về đây, cháu ơi.",
+        "say": "Về đây, cháu ơi.",
+        "speaker": "ba",
+        "gesture": "talk"
+      },
+      {
+        "id": "03",
+        "at": 13,
+        "show": "An: Cháu nhớ nhà quá!",
+        "say": "Cháu nhớ nhà quá!",
+        "speaker": "an",
+        "gesture": "talk"
+      },
+      {
+        "id": "04",
+        "at": 17,
+        "show": "Bà: Về nhà là vui rồi.",
+        "say": "Về nhà là vui rồi.",
+        "speaker": "ba",
+        "gesture": "calm"
+      }
+    ]
+  },
+  "city": {
+    "id": "village",
+    "title": "Qua phố",
+    "duration": 20,
+    "fps": 30,
+    "seed": 196,
+    "world": {
+      "ground": "#b7c0bc",
+      "path": "#747f85",
+      "water": "#65a59c",
+      "rice": "#7e9a70",
+      "ink": "#403324",
+      "bounds": {
+        "x0": -44,
+        "x1": 44,
+        "z0": -40,
+        "z1": 36
+      },
+      "pond": {
+        "x": -13,
+        "z": -4,
+        "rx": 8,
+        "rz": 6
+      },
+      "fields": [
+        {
+          "x": -10,
+          "z": 9,
+          "w": 7,
+          "d": 6
+        }
+      ],
+      "houses": [
+        {
+          "x": -10,
+          "z": -9,
+          "w": 6,
+          "d": 5,
+          "wallH": 4.5,
+          "roofH": 1.7,
+          "roof": "#887b70",
+          "yaw": 0
+        },
+        {
+          "x": 10,
+          "z": -14,
+          "w": 7,
+          "d": 5,
+          "wallH": 4.1,
+          "roofH": 1.7,
+          "roof": "#a2836b",
+          "yaw": 0
+        },
+        {
+          "x": -11,
+          "z": -22,
+          "w": 7,
+          "d": 5,
+          "wallH": 4.4,
+          "roofH": 1.7,
+          "roof": "#9b8a79",
+          "yaw": 0
+        },
+        {
+          "x": 11,
+          "z": -24,
+          "w": 6,
+          "d": 5,
+          "wallH": 4.4,
+          "roofH": 1.7,
+          "roof": "#7a8987",
+          "yaw": 0
+        }
+      ],
+      "props": [],
+      "theme": "city"
+    },
+    "characters": [
+      {
+        "id": "an",
+        "name": "An",
+        "x": 0,
+        "z": 3,
+        "jacket": "#e5dccc",
+        "hat": "#d9b06b",
+        "trousers": "#40536b",
+        "scale": 1.15,
+        "voice": "Hải Đăng",
+        "model": "student"
+      },
+      {
+        "id": "ba",
+        "name": "Bà",
+        "x": 2,
+        "z": -2,
+        "jacket": "#a56a65",
+        "hat": "#c5a16c",
+        "trousers": "#53443e",
+        "scale": 1.22,
+        "voice": "Ngọc Linh",
+        "model": "elder"
+      }
+    ],
+    "shots": [
+      {
+        "at": 0,
+        "target": [
+          0,
+          2,
+          -5
+        ],
+        "dist": 51,
+        "azim": -10,
+        "pitch": 42
+      },
+      {
+        "at": 7,
+        "target": [
+          0,
+          2,
+          -2
+        ],
+        "dist": 30,
+        "azim": 3,
+        "pitch": 34
+      },
+      {
+        "at": 13,
+        "target": [
+          0,
+          2,
+          -3
+        ],
+        "dist": 35,
+        "azim": 15,
+        "pitch": 35
+      },
+      {
+        "at": 20,
+        "target": [
+          0,
+          2,
+          -8
+        ],
+        "dist": 56,
+        "azim": -8,
+        "pitch": 47
+      }
+    ],
+    "walk": [
+      {
+        "at": 0,
+        "x": 0,
+        "z": 3
+      },
+      {
+        "at": 20,
+        "x": 0,
+        "z": 3
+      }
+    ],
+    "lines": [
+      {
+        "id": "01",
+        "speaker": "an",
+        "gesture": "talk",
+        "at": 3,
+        "show": "Phố hôm nay đông vui quá!",
+        "say": "Phố hôm nay đông vui quá!"
+      },
+      {
+        "id": "02",
+        "speaker": "ba",
+        "gesture": "talk",
+        "at": 12,
+        "show": "Cháu đi trên vỉa hè nhé.",
+        "say": "Cháu đi trên vỉa hè nhé."
+      }
+    ],
+    "actions": [
+      {
+        "id": "a1",
+        "actor": "an",
+        "type": "walk",
+        "at": 0,
+        "length": 6,
+        "x": 0,
+        "z": -1,
+        "yaw": 0
+      },
+      {
+        "id": "a2",
+        "actor": "an",
+        "type": "wave",
+        "at": 7,
+        "length": 3,
+        "yaw": 0
+      },
+      {
+        "id": "b1",
+        "actor": "ba",
+        "type": "bow",
+        "at": 11,
+        "length": 2,
+        "yaw": 0
+      }
+    ]
+  },
+  "school": {
+    "id": "village",
+    "title": "Sân trường",
+    "duration": 20,
+    "fps": 30,
+    "seed": 196,
+    "world": {
+      "ground": "#c6c8b1",
+      "path": "#d0b991",
+      "water": "#65a59c",
+      "rice": "#89a76e",
+      "ink": "#403324",
+      "bounds": {
+        "x0": -44,
+        "x1": 44,
+        "z0": -40,
+        "z1": 36
+      },
+      "pond": {
+        "x": -13,
+        "z": -4,
+        "rx": 8,
+        "rz": 6
+      },
+      "fields": [
+        {
+          "x": -15,
+          "z": 5,
+          "w": 6,
+          "d": 9
+        },
+        {
+          "x": 15,
+          "z": 5,
+          "w": 6,
+          "d": 9
+        }
+      ],
+      "houses": [
+        {
+          "x": -5,
+          "z": -18,
+          "w": 8,
+          "d": 5,
+          "wallH": 3.5,
+          "roofH": 1.7,
+          "roof": "#9e6149",
+          "yaw": 0
+        },
+        {
+          "x": 5,
+          "z": -18,
+          "w": 8,
+          "d": 5,
+          "wallH": 3.5,
+          "roofH": 1.7,
+          "roof": "#9e6149",
+          "yaw": 0
+        }
+      ],
+      "props": [],
+      "theme": "school"
+    },
+    "characters": [
+      {
+        "id": "an",
+        "name": "An",
+        "x": 0,
+        "z": 3,
+        "jacket": "#e5dccc",
+        "hat": "#d9b06b",
+        "trousers": "#40536b",
+        "scale": 1.15,
+        "voice": "Hải Đăng",
+        "model": "student"
+      },
+      {
+        "id": "ba",
+        "name": "Bà",
+        "x": 2,
+        "z": -2,
+        "jacket": "#a56a65",
+        "hat": "#c5a16c",
+        "trousers": "#53443e",
+        "scale": 1.22,
+        "voice": "Ngọc Linh",
+        "model": "elder"
+      }
+    ],
+    "shots": [
+      {
+        "at": 0,
+        "target": [
+          0,
+          2,
+          -5
+        ],
+        "dist": 51,
+        "azim": -10,
+        "pitch": 42
+      },
+      {
+        "at": 7,
+        "target": [
+          0,
+          2,
+          -2
+        ],
+        "dist": 30,
+        "azim": 3,
+        "pitch": 34
+      },
+      {
+        "at": 13,
+        "target": [
+          0,
+          2,
+          -3
+        ],
+        "dist": 35,
+        "azim": 15,
+        "pitch": 35
+      },
+      {
+        "at": 20,
+        "target": [
+          0,
+          2,
+          -8
+        ],
+        "dist": 56,
+        "azim": -8,
+        "pitch": 47
+      }
+    ],
+    "walk": [
+      {
+        "at": 0,
+        "x": 0,
+        "z": 3
+      },
+      {
+        "at": 20,
+        "x": 0,
+        "z": 3
+      }
+    ],
+    "lines": [
+      {
+        "id": "01",
+        "speaker": "an",
+        "gesture": "talk",
+        "at": 3,
+        "show": "Đây là sân trường của cháu.",
+        "say": "Đây là sân trường của cháu."
+      },
+      {
+        "id": "02",
+        "speaker": "ba",
+        "gesture": "talk",
+        "at": 12,
+        "show": "Trường đẹp quá, An ơi.",
+        "say": "Trường đẹp quá, An ơi."
+      }
+    ],
+    "actions": [
+      {
+        "id": "a1",
+        "actor": "an",
+        "type": "walk",
+        "at": 0,
+        "length": 6,
+        "x": 0,
+        "z": -1,
+        "yaw": 0
+      },
+      {
+        "id": "a2",
+        "actor": "an",
+        "type": "wave",
+        "at": 7,
+        "length": 3,
+        "yaw": 0
+      },
+      {
+        "id": "b1",
+        "actor": "ba",
+        "type": "bow",
+        "at": 11,
+        "length": 2,
+        "yaw": 0
+      }
+    ]
+  },
+  "forest": {
+    "id": "village",
+    "title": "Đường rừng",
+    "duration": 20,
+    "fps": 30,
+    "seed": 196,
+    "world": {
+      "ground": "#899b71",
+      "path": "#c5b28a",
+      "water": "#518e91",
+      "rice": "#82945f",
+      "ink": "#403324",
+      "bounds": {
+        "x0": -44,
+        "x1": 44,
+        "z0": -40,
+        "z1": 36
+      },
+      "pond": {
+        "x": -14,
+        "z": -7,
+        "rx": 7,
+        "rz": 5
+      },
+      "fields": [],
+      "houses": [
+        {
+          "x": 10,
+          "z": -15,
+          "w": 5,
+          "d": 4,
+          "wallH": 3.1,
+          "roofH": 1.7,
+          "roof": "#8e624a",
+          "yaw": 0
+        }
+      ],
+      "props": [],
+      "theme": "forest"
+    },
+    "characters": [
+      {
+        "id": "an",
+        "name": "An",
+        "x": 0,
+        "z": 3,
+        "jacket": "#e5dccc",
+        "hat": "#d9b06b",
+        "trousers": "#40536b",
+        "scale": 1.15,
+        "voice": "Hải Đăng",
+        "model": "student"
+      },
+      {
+        "id": "ba",
+        "name": "Bà",
+        "x": 2,
+        "z": -2,
+        "jacket": "#a56a65",
+        "hat": "#c5a16c",
+        "trousers": "#53443e",
+        "scale": 1.22,
+        "voice": "Ngọc Linh",
+        "model": "elder"
+      }
+    ],
+    "shots": [
+      {
+        "at": 0,
+        "target": [
+          0,
+          2,
+          -5
+        ],
+        "dist": 51,
+        "azim": -10,
+        "pitch": 42
+      },
+      {
+        "at": 7,
+        "target": [
+          0,
+          2,
+          -2
+        ],
+        "dist": 30,
+        "azim": 3,
+        "pitch": 34
+      },
+      {
+        "at": 13,
+        "target": [
+          0,
+          2,
+          -3
+        ],
+        "dist": 35,
+        "azim": 15,
+        "pitch": 35
+      },
+      {
+        "at": 20,
+        "target": [
+          0,
+          2,
+          -8
+        ],
+        "dist": 56,
+        "azim": -8,
+        "pitch": 47
+      }
+    ],
+    "walk": [
+      {
+        "at": 0,
+        "x": 0,
+        "z": 3
+      },
+      {
+        "at": 20,
+        "x": 0,
+        "z": 3
+      }
+    ],
+    "lines": [
+      {
+        "id": "01",
+        "speaker": "an",
+        "gesture": "talk",
+        "at": 3,
+        "show": "Rừng xanh thật yên bình.",
+        "say": "Rừng xanh thật yên bình."
+      },
+      {
+        "id": "02",
+        "speaker": "ba",
+        "gesture": "talk",
+        "at": 12,
+        "show": "Mình cùng đi dạo nhé.",
+        "say": "Mình cùng đi dạo nhé."
+      }
+    ],
+    "actions": [
+      {
+        "id": "a1",
+        "actor": "an",
+        "type": "walk",
+        "at": 0,
+        "length": 6,
+        "x": 0,
+        "z": -1,
+        "yaw": 0
+      },
+      {
+        "id": "a2",
+        "actor": "an",
+        "type": "wave",
+        "at": 7,
+        "length": 3,
+        "yaw": 0
+      },
+      {
+        "id": "b1",
+        "actor": "ba",
+        "type": "bow",
+        "at": 11,
+        "length": 2,
+        "yaw": 0
+      }
+    ]
+  }
+}

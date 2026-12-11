@@ -1,0 +1,15 @@
+PHIM | Chuyến đi nhỏ
+NHANVAT | an | An | student | Hải Đăng
+NHANVAT | ba | Bà | elder | Ngọc Linh
+
+CANH | sân trường | Buổi tan học
+DAOCU | bench
+an [wave]: Bà ơi, cháu tan học rồi!
+ba [calm]: Hôm nay cháu học vui không?
+an: Dạ, cháu rất vui.
+
+CANH | rừng núi | Cùng đi dạo
+DAOCU | flower
+an: Không khí ở đây thật mát.
+ba: Mình cùng đi chậm thôi nhé.
+an [wave]: Cháu thích đi cùng bà!

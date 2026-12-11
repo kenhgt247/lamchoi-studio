@@ -1,3 +1,4 @@
+import {SCRIPT_HANDOFF} from './script.mjs';
 import {validateMovie,moveScene,SAVE} from './multiscene.mjs';
 import {validateProject,DRAFT_KEY} from './project.mjs';
 import {connectExport} from './export.mjs';
@@ -41,5 +42,5 @@ $("replace-scene").onclick=()=>$("replace-file").click();$("replace-file").oncha
 $("export-json").onclick=()=>safe(()=>download(validateMovie(movie),"lamchoi-movie.json"));
 $("export-scene").onclick=()=>safe(()=>download(validateProject(current().project),"lamchoi-scene.json"));
 $("preview").onclick=()=>safe(()=>{sessionStorage.setItem(DRAFT_KEY,JSON.stringify(validateProject(current().project)));$("scene-preview").src="../worlds/village/index.html?editor=1&film&aspect=9:16&revision="+(++revision);$("preview-status").textContent="Xem 3D cảnh "+(index+1)+" · khẩu hình ước tính, chưa có âm thanh"});
-try{const res=await fetch("./multiscene-sample.json");if(!res.ok)throw Error("Không tải được phim mẫu");base=validateMovie(await res.json());movie=copy(base);try{const saved=localStorage.getItem(SAVE);if(saved)movie=validateMovie(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc")}draw();status("Sẵn sàng · "+movie.scenes.length+" cảnh")}catch(e){status(e.message)}
+try{const res=await fetch("./multiscene-sample.json");if(!res.ok)throw Error("Không tải được phim mẫu");base=validateMovie(await res.json());movie=copy(base);try{const saved=localStorage.getItem(SAVE);if(saved)movie=validateMovie(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc")}const handoff=sessionStorage.getItem(SCRIPT_HANDOFF);if(handoff){sessionStorage.removeItem(SCRIPT_HANDOFF);try{const h=JSON.parse(handoff);if(h.kind==="film")movie=validateMovie(h.project)}catch(e){status(e.message)}}draw();status("Sẵn sàng · "+movie.scenes.length+" cảnh")}catch(e){status(e.message)}
 connectExport({getProject:()=>validateMovie(movie),getLine:()=>{throw Error("Nghe thử lời trong World Editor")}});
