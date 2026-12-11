@@ -1,3 +1,4 @@
+import {ACTIONS,actionById} from './actions.mjs';
 import {CHARACTERS,PROPS,propById} from './assets.mjs';
 import {connectExport} from './export.mjs';
 import {VOICES} from './voices.mjs';
@@ -11,8 +12,8 @@ function btn(label,fn,cls=""){const b=document.createElement("button");b.textCon
 function input(label,type,value,fn,options={}){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.type=type;i.value=value;for(const [k,v] of Object.entries(options))i.setAttribute(k,v);i.addEventListener("change",()=>{const v=type==="number"?i.valueAsNumber:i.value;if(type==="number"&&(!Number.isFinite(v)||!i.validity.valid)){status(label+" không hợp lệ",true);i.value=value;return}fn(v);});l.append(i);return l}
 function choice(label,value,options,fn){const l=document.createElement("label"),s=document.createElement("select");l.textContent=label;for(const [id,name] of options){const o=document.createElement("option");o.value=id;o.textContent=name;s.append(o)}s.value=value;s.onchange=()=>fn(s.value);l.append(s);return l}
 const edit=(o,k,v)=>{o[k]=v;notify();drawMap();drawObjects();drawTracks()};
-function list(k){return k==="characters"?project.characters:k==="pond"?[project.world.pond]:k==="shots"||k==="walk"||k==="lines"?project[k]:project.world[k]}
-function title(k,i){return k==="houses"?"Nhà "+(i+1):k==="fields"?"Ruộng "+(i+1):k==="pond"?"Ao sen":k==="props"?propById.get(project.world.props[i].type).name+" "+(i+1):k==="characters"?project.characters[i].name:k==="shots"?"Camera "+(i+1):k==="walk"?"Điểm đi "+(i+1):"Lời thoại "+(i+1)}
+function list(k){return k==="characters"?project.characters:k==="pond"?[project.world.pond]:k==="shots"||k==="walk"||k==="lines"||k==="actions"?project[k]:project.world[k]}
+function title(k,i){return k==="houses"?"Nhà "+(i+1):k==="fields"?"Ruộng "+(i+1):k==="pond"?"Ao sen":k==="props"?propById.get(project.world.props[i].type).name+" "+(i+1):k==="characters"?project.characters[i].name:k==="shots"?"Camera "+(i+1):k==="walk"?"Điểm đi "+(i+1):k==="actions"?actionById.get(project.actions[i].type).name+" · "+project.characters.find(c=>c.id===project.actions[i].actor).name:"Lời thoại "+(i+1)}
 function select(kind,i){selected={kind,i};drawObjects();drawMap();drawProperties();drawTracks()}
 function drawObjects(){const o=$("objects");o.replaceChildren();for(const k of ["houses","fields","pond","props","characters"])list(k).forEach((v,i)=>{const b=btn(title(k,i),()=>select(k,i),"object"+(selected.kind===k&&selected.i===i?" active":""));b.dataset.kind=k;b.dataset.index=i;o.append(b)})}
 function svg(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);return n}
@@ -26,6 +27,12 @@ function drawMap(){const m=$("map");m.replaceChildren();for(let x=-40;x<=40;x+=1
  const route=svg("polyline",{points:project.walk.map(v=>v.x+","+v.z).join(" "),fill:"none",stroke:"#f4e6bb","stroke-width":.4,"stroke-dasharray":"1 .6","pointer-events":"none"});m.append(route);
 }
 function drawPalette(){const root=$("palette");root.replaceChildren();for(const [k,t]of [["ground","Nền"],["path","Đường"],["water","Ao"]])root.append(input(t,"color",project.world[k],v=>edit(project.world,k,v)))}
+function updateAction(id,patch){
+ try{const draft=clone(project),a=draft.actions.find(a=>a.id===id);Object.assign(a,patch);
+ if(actionById.get(a.type).moving){const c=draft.characters.find(c=>c.id===a.actor);a.x??=c.x;a.z??=c.z}
+ const p=validateProject(draft);project=p;selected={kind:"actions",i:p.actions.findIndex(a=>a.id===id)};redraw();notify();
+ }catch(e){drawProperties();status(e.message,true)}
+}
 function drawProperties(){const {kind:k,i}=selected,o=list(k)[i],root=$("properties");root.replaceChildren();$("delete").hidden=true;if(!o){$("selected").textContent="Chọn vật thể";return}$("selected").textContent=title(k,i);const add=(name,key,min,max,step=.1)=>root.append(input(name,"number",o[key],v=>{if(k==="characters"&&i===0&&(key==="x"||key==="z"))moveItem(project,k,i,key==="x"?v:o.x,key==="z"?v:o.z);else o[key]=v;notify();drawMap();drawTracks()},{min,max,step}));
  const text=(name,key,max)=>root.append(input(name,"text",o[key],v=>{edit(o,key,v);$("selected").textContent=title(k,i)},{maxlength:max}));
  const col=(name,key)=>root.append(input(name,"color",o[key],v=>edit(o,key,v)));
@@ -38,11 +45,37 @@ function drawProperties(){const {kind:k,i}=selected,o=list(k)[i],root=$("propert
  if(k==="shots"||k==="walk"||k==="lines"){if(k==="lines"||(i>0&&i<list(k).length-1))add("Thời điểm (s)","at",0,k==="lines"?19.99:20,.01)}
  if(k==="shots"){for(const [j,n]of ["Điểm nhìn X","Điểm nhìn Y","Điểm nhìn Z"].entries())root.append(input(n,"number",o.target[j],v=>{o.target[j]=v;notify()},{min:j===1?0:-25,max:j===1?7:25,step:.1}));add("Khoảng cách","dist",25,80);add("Góc ngang (°)","azim",-65,65);add("Góc cao (°)","pitch",25,65)}
  if(k==="lines"){root.append(choice("Nhân vật nói",o.speaker,project.characters.map(c=>[c.id,c.name+" · "+c.voice]),v=>edit(o,"speaker",v)));root.append(choice("Cử chỉ",o.gesture,[["talk","Nói chuyện"],["wave","Vẫy tay"],["calm","Nhẹ nhàng"],["none","Không cử chỉ tay"]],v=>edit(o,"gesture",v)));text("Phụ đề","show",250);text("Lời đọc","say",250)}
+ if(k==="actions"){
+  const change=(key,value)=>updateAction(o.id,{[key]:value});
+  root.append(choice("Nhân vật",o.actor,project.characters.map(c=>[c.id,c.name]),v=>change("actor",v)));
+  root.append(choice("Hành động",o.type,ACTIONS.map(a=>[a.id,a.name]),v=>change("type",v)));
+  for(const [label,key,min,max] of [["Bắt đầu (s)","at",0,19.7],["Thời lượng (s)","length",.3,20],["Hướng nhìn (độ)","yaw",-180,180],...(actionById.get(o.type).moving?[["Đích X","x",-22,22],["Đích Z","z",-25,17]]:[])]){
+   root.append(input(label,"number",o[key],v=>change(key,v),{min,max,step:.1}));
+  }
+  const note=document.createElement("small");note.textContent="Nhân vật có hành động sẽ dùng dải riêng thay cho đường đi cũ; không tự né vật cản.";root.append(note);
+ }
  if(k==="walk"&&i===0){for(const n of root.querySelectorAll("input"))n.disabled=true;}
- $("delete").hidden=!(k==="houses"||k==="fields"||k==="props"||k==="lines"||(k==="characters"&&i>=2)||(["shots","walk"].includes(k)&&i>0&&i<list(k).length-1));
+ $("delete").hidden=!(k==="houses"||k==="fields"||k==="props"||k==="lines"||k==="actions"||(k==="characters"&&i>=2)||(["shots","walk"].includes(k)&&i>0&&i<list(k).length-1));
 }
-function drawTracks(){const root=$("tracks");root.replaceChildren();for(const [k,label]of [["shots","Camera"],["walk","Đi bộ"],["lines","Thoại"]]){const row=document.createElement("div");row.className="track";const l=document.createElement("span");l.textContent=label;const tr=document.createElement("div");tr.style.setProperty("--time",($("time").value/20*100)+"%");list(k).forEach((v,i)=>{const b=btn(v.at.toFixed(1),()=>select(k,i),"key"+(selected.kind===k&&selected.i===i?" active":""));b.style.left=(3+v.at/20*94)+"%";b.title=title(k,i);tr.append(b)});row.append(l,tr);root.append(row)}}
+function drawTracks(){const root=$("tracks");root.replaceChildren();for(const [k,label]of [["shots","Camera"],["walk","Đi bộ"],["lines","Thoại"]]){const row=document.createElement("div");row.className="track";const l=document.createElement("span");l.textContent=label;const tr=document.createElement("div");tr.style.setProperty("--time",($("time").value/20*100)+"%");list(k).forEach((v,i)=>{const b=btn(v.at.toFixed(1),()=>select(k,i),"key"+(selected.kind===k&&selected.i===i?" active":""));b.style.left=(3+v.at/20*94)+"%";b.title=title(k,i);tr.append(b)});row.append(l,tr);root.append(row)}
+ for(const c of project.characters){
+ const row=document.createElement("div");row.className="track action-track";
+ const label=document.createElement("span");label.textContent=c.name;label.title="Hành động · "+c.name;
+ const tr=document.createElement("div");tr.style.setProperty("--time",($("time").value/20*100)+"%");
+ project.actions.forEach((a,i)=>{if(a.actor!==c.id)return;
+ const b=btn(actionById.get(a.type).name,()=>select("actions",i),"action-clip"+(selected.kind==="actions"&&selected.i===i?" active":""));
+ b.style.left=(a.at/20*100)+"%";b.style.width=(a.length/20*100)+"%";b.title=title("actions",i)+" · "+a.at.toFixed(1)+"–"+(a.at+a.length).toFixed(1)+"s";tr.append(b)
+ });row.append(label,tr);root.append(row)
+ }
+}
 function redraw(){$("title").value=project.title;drawObjects();drawMap();drawPalette();drawProperties();drawTracks()}
+function addAction(){
+ try{const c=selected.kind==="characters"?project.characters[selected.i]:selected.kind==="actions"?project.characters.find(c=>c.id===project.actions[selected.i].actor):project.characters[0];
+ const at=Math.min(19.7,Number($("time").value)),length=Math.min(2,20-at),id="act_"+crypto.randomUUID().replaceAll("-","");
+ const draft=clone(project);draft.actions.push({id,actor:c.id,type:"wave",at,length,yaw:0});project=validateProject(draft);
+ selected={kind:"actions",i:project.actions.findIndex(a=>a.id===id)};redraw();notify();
+ }catch(e){status(e.message,true)}
+}
 function add(k){try{const a=list(k),limit={houses:6,fields:5,props:24,characters:4,shots:12,walk:12,lines:12}[k];if(a.length>=limit)throw Error("Đã đạt giới hạn đối tượng");let v;
  if(k==="houses")v={x:10,z:9,w:5,d:4,wallH:3,roofH:2,roof:"#a64f37",yaw:0};
  else if(k==="fields")v={x:12,z:13,w:8,d:6};
@@ -58,11 +91,12 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])$("map").a
 $("map").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest("[data-kind]");if(g){e.preventDefault();select(g.dataset.kind,Number(g.dataset.index))}}});
 async function updatePreview(){try{const p=valid();sessionStorage.setItem(DRAFT_KEY,JSON.stringify(p));rendered=false;const token=++previewToken,frame=$("view");$("view-status").textContent="Đang dựng cảnh 3D…";frame.src="../worlds/village/index.html?editor=1"+(mode==="film"?"&film&capture&aspect=9:16":"")+"&revision="+token;const start=Date.now();const poll=()=>{if(token!==previewToken)return;const w=frame.contentWindow;try{if(w?.__lamchoi&&w.__papercraft?.ready&&new URL(w.location.href).searchParams.get("revision")===String(token)){rendered=true;$("view-status").textContent=mode==="film"?"Cảnh phim sẵn sàng · khẩu hình ước tính khi xem trước":"Game sẵn sàng · nhấn vào cảnh để điều khiển";status("Đã dựng bản nháp 3D");return}const err=w?.document.getElementById("error");if(err&&err.style.display==="block")throw Error(err.textContent)}catch(e){$("view-status").textContent="Lỗi: "+e.message;status(e.message,true);return}if(Date.now()-start>180000){$("view-status").textContent="Cảnh chưa sẵn sàng. Thử cập nhật lại.";return}setTimeout(poll,300)};setTimeout(poll,300)}catch(e){status(e.message,true)}}
 $("preview").onclick=updatePreview;
+$("add-action").onclick=addAction;
 for(const k of ["game","film"])$(k).onclick=()=>{mode=k;rendered=false;$("game").classList.toggle("active",k==="game");$("film").classList.toggle("active",k==="film");$("view-status").textContent="Nhấn Cập nhật 3D cho chế độ "+k};
 $("seek").onclick=()=>{try{if(mode!=="film"||!rendered)throw Error("Chọn Phim và cập nhật cảnh 3D trước");const h=$("view").contentWindow.__papercraft,t=Number($("time").value);h.restart();h.step(t);$("view-status").textContent="Khung hình tại "+t.toFixed(1)+" giây";status("Đã xem khung hình")}catch(e){status(e.message,true)}};
 $("time").oninput=()=>{$("time-label").value=Number($("time").value).toFixed(1)+" s";drawTracks()};
 $("title").onchange=()=>{project.title=$("title").value;notify()};
-$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&project.lines.some(l=>l.speaker===project.characters[selected.i].id)){status("Đổi nhân vật nói của lời thoại trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
+$("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id))){status("Đổi nhân vật của lời thoại và hành động trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
 for(const p of PROPS){const o=document.createElement("option");o.value=p.id;o.textContent=p.category+" · "+p.name;$("asset-type").append(o)}
 for(const b of document.querySelectorAll("[data-add]"))b.onclick=()=>add(b.dataset.add);
 for(const [id,k]of [["add-shot","shots"],["add-walk","walk"],["add-line","lines"]])$(id).onclick=()=>add(k);

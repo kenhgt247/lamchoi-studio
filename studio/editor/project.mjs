@@ -1,3 +1,4 @@
+import {validateActions} from './actions.mjs';
 import {characterIds,propById} from './assets.mjs';
 import {VOICES} from './voices.mjs';
 const voiceIds=new Set(VOICES.map(v=>v.id));
@@ -31,7 +32,8 @@ export function validateProject(input){
  const lineIds=new Set();
  const lines=arr(p.lines,0,12,"Lời thoại").map(v=>{obj(v,"Lời thoại");const id=str(v.id,40,"ID lời");if(!/^[A-Za-z0-9_-]+$/.test(id)||lineIds.has(id.toLowerCase())||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(id))throw Error("ID lời trùng hoặc sai");lineIds.add(id.toLowerCase());const speaker=v.speaker??(v.show?.startsWith("Bà:")?"ba":"an");if(!ids.has(speaker))throw Error("Nhân vật nói không tồn tại");const gesture=v.gesture??'talk';if(!['talk','wave','calm','none'].includes(gesture))throw Error('Cử chỉ không hợp lệ');return {id,speaker,gesture,at:num(v.at,0,19.99,"Thời gian thoại"),show:str(v.show,250,"Phụ đề"),say:str(v.say,250,"Lời đọc")}});
  if(lines.some((l,i)=>i&&l.at<=lines[i-1].at))throw Error("Lời thoại phải tăng dần thời gian");
- return {id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines};
+ const actions=validateActions(p.actions??[],characters,p.duration);
+ return {id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines,actions};
 }
 export function readDraft(storage){const raw=storage.getItem(DRAFT_KEY);if(!raw||raw.length>100000)throw Error("Chưa có bản chỉnh sửa hợp lệ");return validateProject(JSON.parse(raw))}
 export function moveItem(p,kind,i,x,z){const v=kind==="pond"?p.world.pond:kind==="characters"?p.characters[i]:p.world[kind][i];v.x=x;v.z=z;if(kind==="characters"&&i===0){p.walk[0].x=x;p.walk[0].z=z;}return p}

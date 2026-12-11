@@ -1,0 +1,68 @@
+name: Action Studio MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/action*.mjs'
+      - 'studio/editor/action-showcase.json'
+      - 'tests/action*'
+      - 'studio/worlds/village/character.js'
+      - 'studio/worlds/village/scene.js'
+      - '.github/workflows/action-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node studio/editor/multiscene-cli.mjs projects/asset-showcase.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python tests/action_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render real action showcase with voices and subtitles
+        run: python film_pipeline.py --project studio/editor/action-showcase.json --output-dir output/action-showcase --quality review
+      - name: Verify action coverage and normalize audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from multiscene_pipeline import audio_check
+          import subprocess
+          root=Path('output/action-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert len({a['type'] for a in p['actions']})==7
+          assert v['voiceLines']==4 and abs(v['final']['durationSec']-20)<.2
+          subprocess.run(['ffmpeg','-v','error','-i',str(root/'lamchoi-film.mp4'),'-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-y',str(root/'action-studio.mp4')],check=True)
+          audio_check(root/'action-studio.mp4')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: action-showcase-mp4
+          path: |
+            output/action-showcase/action-studio.mp4
+            output/action-showcase/verification.json
+            output/action-showcase/project.json
+            output/action-editor.png
+          if-no-files-found: error
+          retention-days: 7

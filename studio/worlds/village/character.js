@@ -133,6 +133,8 @@ export const createGardener = (H, costume = {}) => {
   const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * R; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
   g.userData.stride = (walked, gait) => {
     const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
+    body.rotation.set(0,0,0);body.position.z=0;
+    for(const a of arms)a.rotation.z=0;
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;              // + forward = the foot toward +z
     arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.7 * 0.3;   // opposite the leg on its side; the can arm swings less
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
@@ -156,5 +158,16 @@ export const createGardener = (H, costume = {}) => {
       return {mouth:open,mouthHeight:mouth.scale.y,eyeHeight:eyes[0].scale.y,armAngle:arms[0].rotation.z};
     };
   }
+  // Explicit action clips override only the body. Facial animation is kept.
+  g.userData.actionPose=(a)=>{
+    const w=a.weight,u=a.u,t=a.elapsed??0;
+    if(a.type==='wave'){arms[0].rotation.z=-(1.35+.22*Math.sin(t*9))*w;arms[0].rotation.x=-.35*w;}
+    if(a.type==='bow'){body.rotation.x=.55*Math.sin(Math.PI*u);arms[0].rotation.x=-.20*w;arms[1].rotation.x=-.20*w;}
+    if(a.type==='jump'){const lift=4*u*(1-u);body.position.y=.80*lift;legs[0].rotation.x=-.38*lift;legs[1].rotation.x=.38*lift;arms[0].rotation.z=-.75*lift;arms[1].rotation.z=.75*lift;}
+    if(a.type==='sit'){body.position.y=-.73*w;legs[0].rotation.x=-1.35*w;legs[1].rotation.x=-1.35*w;arms[0].rotation.x=-.40*w;arms[1].rotation.x=-.40*w;}
+    if(a.type==='work'){body.rotation.x=.20*w;arms[0].rotation.x=-(.5+.34*Math.sin(t*6))*w;arms[1].rotation.x=-(.5+.34*Math.sin(t*6+Math.PI))*w;}
+    if(a.type==='run'){body.rotation.x=.14*w;body.position.y+=.055*Math.abs(Math.sin(a.walked*4))*w;}
+    return {bodyY:body.position.y,bodyPitch:body.rotation.x,leftArmZ:arms[0].rotation.z,leftArmX:arms[0].rotation.x,rightArmX:arms[1].rotation.x,leftLegX:legs[0].rotation.x};
+  };
   return g;
 };

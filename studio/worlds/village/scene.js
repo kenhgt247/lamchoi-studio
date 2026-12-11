@@ -11,12 +11,14 @@ import {propPiece} from './asset-pieces.js';
 import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
+import {actionAt} from '../../editor/actions.mjs';
 import {validateSpeech,speechAt,previewSpeech,blinkAt} from './speech.mjs';
 import {readDraft,validateProject} from '../../editor/project.mjs';
 const query=new URLSearchParams(location.search);const response=await fetch(query.has('export')?'./render-project.json':'./project.json');if(!response.ok)throw Error('Không đọc được dữ liệu dự án');
 const Q=query, payload=await response.json(), project=Q.has('editor')?readDraft(sessionStorage):validateProject(payload), W=project.world, film=Q.has('film'), capture=Q.has('capture');
 const speechTracks=film?(Q.has('export')?validateSpeech(payload.speech,project):previewSpeech(project)):[];
-const animationState={};
+const animationState={},actionState={};
+const scriptedActors=new Set(project.actions.map(a=>a.actor));
 const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,target:[0,1.5,0],fov:29},subject:[0,0],focus:[0,1.7,0],play:!film,walkArea:{x0:-22,x1:22,z0:-25,z1:17},camBox:{x0:-3,x1:3,z0:-8,z1:3},light:{key:'#ffe3b1',fill:'#e0e6cf',leak:'#7b8045',ground:'#a9a979',shadowExtent:38},lens:{focusBand:.44,maxBlur:12,haze:'#d6dec0',hazeAmount:.23},roam:film});
 const r=P.rng(project.seed), pond=W.pond, inPond=(x,z)=>((x-pond.x)/pond.rx)**2+((z-pond.z)/pond.rz)**2<1.06;
 const pathX=z=>1.25*Math.sin(z*.13);
@@ -78,17 +80,20 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&!film)greet();});
 if(capture)hud.remove();
 if(film){
  H.setCameraController((time,dt,{camera,target,setFocus,lights,fitShadow,shadowAt})=>{const s=sample(project.shots,time);const pos=polarCameraPos({target:s.target,azim:s.azim*Math.PI/180,pitchDeg:s.pitch,dist:s.dist,time:0,drift:0});target.set(...s.target);camera.position.set(...pos);camera.lookAt(target);setFocus(...s.target);if(target.distanceTo(shadowAt)>2){shadowAt.copy(target);fitShadow(lights,shadowAt);}});
- H.onStep((t,dt)=>{const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));const moving=Math.hypot(a.x-b.x,a.z-b.z)>.001;an.h.group.position.x=a.x;an.h.group.position.z=a.z;an.h.group.rotation.y=moving?Math.atan2(a.x-b.x,a.z-b.z):(t<3?Math.PI:1.05);an.doll.userData.stride(Math.hypot(a.x-project.walk[0].x,a.z-project.walk[0].z),moving?1:0);if(!capture){const l=project.lines.filter(l=>l.at<=t).at(-1);message.textContent=l&&t-l.at<2.6?l.show:'Đường về làng';}});
+ H.onStep((t,dt)=>{const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));const moving=Math.hypot(a.x-b.x,a.z-b.z)>.001;if(!scriptedActors.has(an.c.id)){an.h.group.position.x=a.x;an.h.group.position.z=a.z;an.h.group.rotation.y=moving?Math.atan2(a.x-b.x,a.z-b.z):(t<3?Math.PI:1.05);an.doll.userData.stride(Math.hypot(a.x-project.walk[0].x,a.z-project.walk[0].z),moving?1:0);}if(!capture){const l=project.lines.filter(l=>l.at<=t).at(-1);message.textContent=l&&t-l.at<2.6?l.show:'Đường về làng';}});
  H.onStep((t)=>{
   chars.forEach(({c,doll,h},i)=>{
    const speech=speechAt(speechTracks,c.id,t);
-   if(i!==0)doll.userData.stride(0,0);
+   const action=actionAt(project.actions,c,t);
+   if(action){h.group.position.x=action.x;h.group.position.z=action.z;h.group.rotation.y=action.yaw;doll.userData.stride(action.walked,action.gait);}
+   else if(i!==0)doll.userData.stride(0,0);
    animationState[c.id]={...doll.userData.animateFace(speech,blinkAt(t,i)),active:speech.active,gesture:speech.gesture};
    // Stationary speakers gently face the camera so facial animation can be seen.
    const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));
    const walking=i===0&&Math.hypot(a.x-b.x,a.z-b.z)>.001;
-   if(i!==0)h.group.rotation.y=i===1?-.4:0;
-   if(!walking&&speech.weight>0){
+   if(action){actionState[c.id]={...action,...doll.userData.actionPose(action)};}
+   if(!action&&i!==0)h.group.rotation.y=i===1?-.4:0;
+   if(!action&&!walking&&speech.weight>0){
     const p=h.group.position,yaw=h.group.rotation.y,wanted=Math.atan2(H.camera.position.x-p.x,H.camera.position.z-p.z);
     const delta=Math.atan2(Math.sin(wanted-yaw),Math.cos(wanted-yaw));
     h.group.rotation.y=yaw+delta*speech.weight*.85;
@@ -98,4 +103,4 @@ if(film){
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
