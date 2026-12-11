@@ -85,6 +85,9 @@ def prepare():
         if LOCAL in content:
             relative = os.path.relpath(WEB / "vendor/three/three.module.js", p.parent).replace(os.sep, "/")
             p.write_text(content.replace(LOCAL, relative if relative.startswith(".") else "./"+relative), encoding="utf-8")
+    village = WEB / "worlds/village"
+    shutil.copytree(ROOT / "studio/worlds/village", village, dirs_exist_ok=True)
+    (village / "harness.js").write_text(capture_harness((PC / "assets/templates/popup-3d/harness.js").read_text(encoding="utf-8")), encoding="utf-8")
     shutil.copy2(ROOT / "studio/index.html", WEB / "index.html")
     print("Ready:", WEB)
 
@@ -138,8 +141,9 @@ def voice(args):
     from vieneu import Vieneu
     import soundfile as sf
     duration, lines = validate_script(json.loads(Path(args.narration).read_text(encoding="utf-8")))
-    if duration != 45:
-        raise ValueError("This reference film is fixed at 45 seconds")
+    expected = json.loads((ROOT / "studio/worlds/village/project.json").read_text(encoding="utf-8"))["duration"]
+    if duration != expected:
+        raise ValueError(f"Village film is fixed at {expected} seconds")
     OUT.mkdir(exist_ok=True)
     MANIFEST.unlink(missing_ok=True)
     audio = OUT / "audio"
@@ -179,12 +183,12 @@ def compose():
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="cmd",required=True)
-    for name in ["prepare","smoke","still","render","compose"]:
+    for name in ["prepare","smoke","still","village-still","render","compose"]:
         sub.add_parser(name)
     serve_p=sub.add_parser("serve")
     serve_p.add_argument("--port",type=int,default=8765)
     v=sub.add_parser("voice")
-    v.add_argument("--narration",default=str(ROOT/"projects/narration.json"))
+    v.add_argument("--narration",default=str(ROOT/"studio/worlds/village/project.json"))
     v.add_argument("--voice")
     v.add_argument("--precision",choices=["fp32","int8"],default="fp32")
     v.add_argument("--allow-model-download",action="store_true")
@@ -196,8 +200,12 @@ def main():
     elif a.cmd=="still":
         capture("templates/popup-3d/index.html","overview","1600x900")
         capture("films/MoTrangWeb/index.html","film-12s:time=12","1080x1920")
+    elif a.cmd=="village-still":
+        capture("worlds/village/index.html","village-game:overview","1600x900")
+        capture("worlds/village/index.html?film","village-film:time=13","1080x1920")
     elif a.cmd=="render":
-        capture("films/MoTrangWeb/index.html","film:timeline=45,30","1080x1920",("--audio","--verify-frames","6"))
+        duration = json.loads((ROOT / "studio/worlds/village/project.json").read_text(encoding="utf-8"))["duration"]
+        capture("worlds/village/index.html?film",f"film:timeline={duration},30","1080x1920",("--audio","--verify-frames","6"))
     elif a.cmd=="voice": voice(a)
     elif a.cmd=="compose": compose()
 

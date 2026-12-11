@@ -8,3 +8,5 @@
 - No ownership claim over upstream code or model weights. Studio-specific integration is distinct from the upstream sources.
 
 This repository pins source revisions; transitive dependencies and model downloads require their own license/security review before packaging or commercial release.
+
+- `studio/worlds/village/character.js` adapts the original MIT Papercraft gardener character construction and stride. Retain upstream copyright/license; costumes adapted. Village layout and project data are new.

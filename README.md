@@ -16,11 +16,12 @@ python studio.py prepare
 python studio.py serve
 ```
 
-Mở http://127.0.0.1:8765. Hai mẫu gốc: countryside (game WASD), MoTrangWeb (phim). Đây là màn hình kiểm chứng công nghệ, chưa phải trình biên tập kéo thả. Đóng cửa sổ terminal để dừng server. Windows có thể chạy START-GRAPHICS.cmd sau khi cài công cụ.
+Mở http://127.0.0.1:8765. Dự án Đường về làng có chế độ game và phim 20 giây cùng một thế giới, bên cạnh hai mẫu gốc. Game dùng WASD và E để chào bà. Đây là màn hình kiểm chứng công nghệ, chưa phải trình biên tập kéo thả. Đóng cửa sổ terminal để dừng server. Windows có thể chạy START-GRAPHICS.cmd sau khi cài công cụ.
 
 ```sh
 python studio.py smoke
 python studio.py still
+python studio.py village-still
 python studio.py render
 ```
 
@@ -37,7 +38,7 @@ python studio.py voice
 python studio.py compose
 ```
 
-Lệnh đầu cho phép VieNeu tải trọng số nếu thiếu; lệnh voice mặc định yêu cầu cache offline (HF_HUB_OFFLINE=1). Lệnh compose cần phim đã render, giọng đã tạo, Node và npm; lần đầu npm ci tải thư viện. Nếu lời đọc quá dài hoặc chồng cảnh, lệnh voice dừng và yêu cầu sửa kịch bản thay vì bỏ qua. Chỉnh projects/narration.json hoặc truyền --narration cho voice; giữ ID an toàn, thời gian và lời đọc riêng. Phim mẫu 45s dọc 1080x1920. Không có chức năng sinh phim/game từ prompt trong foundation.
+Lệnh đầu cho phép VieNeu tải trọng số nếu thiếu; lệnh voice mặc định yêu cầu cache offline (HF_HUB_OFFLINE=1). Lệnh compose cần phim đã render, giọng đã tạo, Node và npm; lần đầu npm ci tải thư viện. Nếu lời đọc quá dài hoặc chồng cảnh, lệnh voice dừng và yêu cầu sửa kịch bản thay vì bỏ qua. Chỉnh studio/worlds/village/project.json hoặc truyền --narration cho voice; giữ ID an toàn, thời gian và lời đọc riêng. Phim Đường về làng 20s dọc 1080x1920. Không có chức năng sinh phim/game từ prompt trong foundation.
 
 ## Nguồn và giấy phép
 
@@ -49,3 +50,6 @@ Xem THIRD_PARTY.md và upstream-lock.json. Ba repo được ghim commit, lưu b�
 - Đánh giá trực quan từng ảnh trước khi xây giao diện biên tập.
 - Kiểm tra giọng tiếng Việt thật và phim cuối có audio, phụ đề, đúng thời gian. Chưa xác nhận các bước này chạy thành công.
 - Giữ repo lamchoi hiện hành độc lập.
+
+## Dữ liệu dự án
+`studio/worlds/village/project.json` chứa bố cục, nhân vật, đường đi, camera và lời thoại. `pieces.js` định nghĩa mẫu lúa, sen, tre; `character.js` là nhân vật phái sinh từ Papercraft (MIT). CI kiểm tra ảnh thật của game và phim mới. Chưa xác nhận chất lượng hình ảnh mới hoặc chạy TTS/compose end-to-end.

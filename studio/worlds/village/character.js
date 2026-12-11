@@ -1,0 +1,123 @@
+// Adapted from xikhar/papercraft, MIT, pinned commit 30e9aaf. See LICENSE-PAPERCRAFT.txt.
+import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import {makeCard} from 'papercraft/lib/paperkit-3d.js';
+const D=P2.draw2;
+export const createGardener = (H, costume = {}) => {
+  const g = new H.THREE.Group(), body = new H.THREE.Group(); g.add(body);
+  const PROFILE = -Math.PI / 2;                                       // a profile card: its +x points forward (+z)
+  const T = 0.05, GAP = 0.03, SIDE = 0.01;                            // card thickness; air between layers; beside each other
+  const card = ([pts, paint], seed, { x = 0, y = 0, z = 0, ry = 0, parent = body, back = 'mirror', name = '', cut = null } = {}) => {
+    const m = makeCard(pts, { paint, paper: H.paper, thickness: T, edgeWidth: 0.04, pxPerUnit: 64, seed, back, folds: [], geomPts: cut });
+    m.position.set(x, y, z); m.rotation.y = ry; m.name = name; parent.add(m); return m;   // named: clips() reports by name
+  };
+  const ext = ([pts]) => pts.reduce((e, [x, y]) => ({ x0: Math.min(e.x0, x), x1: Math.max(e.x1, x), y0: Math.min(e.y0, y), y1: Math.max(e.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+  // a profile card's z so its front edge (its outline's +x, which faces forward) stays a gap behind a front card at z0
+  const behind = (piece, z0) => z0 - T / 2 - GAP - ext(piece).x1;
+  const band = (pts, lo, hi, k = 1) => [[lo, 1], [hi, -1]].reduce((poly, [v, s]) => {   // keep lo <= y (k 0: x) <= hi
+    const out = [], ok = (p) => s * (p[k] - v) >= 0;
+    poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; if (ok(a)) out.push(a); if (ok(a) !== ok(b)) { const t = (v - a[k]) / (b[k] - a[k]); out.push(k ? [a[0] + (b[0] - a[0]) * t, v] : [v, a[1] + (b[1] - a[1]) * t]); } });
+    return out;
+  }, pts);
+  const plain = (c) => (P) => { P.gradient(P2.shade(c, 0.08), P2.shade(c, -0.1), 0.5); P.felt(); P.innerShade(P2.shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
+  const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = '#edc49e', hair = '#392b23';
+  // the layers, front to back: hat (z 0.16), face (0.08), jacket and arms (0), legs (-0.16); the profiles behind them
+  const Z = { hat: 0.16, face: 0.08, jacket: 0, legs: -0.16 };
+  // the torso: the jacket front (collar, buttons, a pocket) with its side (a seam, a side pocket) behind it; a plain back
+  const jacketFront = P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink(jacket); D.rect(gg, -0.38, 0, 0.76, 1.28, 0.22);
+    gg.fillStyle = ink(collar); D.poly(gg, [[-0.26, 1.28], [0.26, 1.28], [0.1, 1.08], [-0.1, 1.08]]);
+    gg.fillStyle = ink('#245a72', 'print'); D.rect(gg, -0.3, 0.18, 0.2, 0.2, 0.04); D.rect(gg, -0.38, 0.62, 0.76, 0.04);
+    gg.fillStyle = ink('#e8c25a', 'print'); D.ell(gg, 0.04, 0.95, 0.035, 0.035); D.ell(gg, 0.04, 0.75, 0.035, 0.035); D.ell(gg, 0.04, 0.45, 0.035, 0.035);
+  }, { w: 0.85, h: 1.3, name: 'jacket' });
+  const jacketY = 0.78, jx = ext(jacketFront), jacketTop = jacketY + jx.y1;
+  card(jacketFront, 301, { y: jacketY, z: Z.jacket, back: plain(P2.shade(jacket, -0.06)), name: 'jacket' });
+  const jacketSidePiece = P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink(jacketSide); D.rect(gg, -0.24, 0, 0.48, 1.24, 0.18);
+    gg.fillStyle = ink('#1f5064', 'print'); D.rect(gg, -0.02, 0.05, 0.04, 1.1); D.rect(gg, 0.06, 0.2, 0.14, 0.16, 0.03);
+  }, { w: 0.55, h: 1.3, name: 'jacket side' });
+  const TORSO = 0.32;                                                 // the torso's depth: its side card trimmed to it
+  const jacketSideZ = behind(jacketSidePiece, Z.jacket), jacketBack = Z.jacket - T / 2 - GAP - TORSO;
+  card(jacketSidePiece, 302, { y: 0.8, z: jacketSideZ, ry: PROFILE, name: 'jacket side', cut: band(jacketSidePiece[0], jacketBack - jacketSideZ, 9, 0) });
+  // legs: a frontal + a profile card per leg, from hip pivots set apart (the legs never overlap each other, nor the
+  // jacket's side card) and a layer behind the jacket, deeper than the jacket's hem moves through when they swing
+  const legFront = (i) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(trousers); D.rect(gg, -0.1, 0.18, 0.2, 0.8, 0.05); gg.fillStyle = ink('#4a2a18'); D.rect(gg, -0.12, 0, 0.24, 0.22, 0.07); }, { w: 0.3, h: 1.0, name: `leg ${i}` });
+  const legSide = (i) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(P2.shade(trousers, -0.08)); D.rect(gg, -0.1, 0.18, 0.2, 0.8, 0.05); gg.fillStyle = ink('#4a2a18'); D.rect(gg, -0.1, 0, 0.3, 0.22, 0.08); }, { w: 0.45, h: 1.0, name: `leg ${i} side` });
+  const hipX = ext(legFront(0)).x1 + T / 2 + SIDE;                       // the inner edge clears the jacket's side card
+  const legs = [-hipX, hipX].map((x, i) => {
+    const hip = new H.THREE.Group(); hip.position.set(x, 0.95, Z.legs); body.add(hip);
+    const side = legSide(i);
+    card(legFront(i), 310 + i, { y: -0.97, parent: hip, name: `leg ${i}` });
+    card(side, 320 + i, { y: -0.97, z: behind(side, 0), ry: PROFILE, parent: hip, name: `leg ${i} side` });
+    return hip;
+  });
+  // the head: a face in front of the jacket (hair printed on its back), its profile behind it, trimmed to the band
+  // between the collar and the hat's brim so it shares the centre plane with neither the jacket's side nor the hat's
+  const face = P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink(skin); D.ell(gg, 0, 0.38, 0.36, 0.38);
+    gg.fillStyle = ink(hair, 'print'); D.rect(gg, -0.3, 0.5, 0.6, 0.12, 0.06);
+    gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.12, 0.35, 0.04, 0.05); D.ell(gg, 0.12, 0.35, 0.04, 0.05);
+    gg.fillStyle = ink('#c9845a', 'print'); for (const fx of [-0.2, -0.16, 0.16, 0.2]) D.ell(gg, fx, 0.25, 0.015, 0.015);
+    gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.07, 0.17, 0.14, 0.03, 0.015);
+  }, { w: 0.8, h: 0.8, name: 'face' });
+  card(face, 304, { y: 1.88, z: Z.face, back: plain(hair), name: 'face' });
+  const hatY = 2.42, headY = 1.86;
+  const headSide = P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink(P2.shade(skin, -0.04)); D.ell(gg, 0, 0.38, 0.34, 0.38);
+    gg.fillStyle = ink(hair); D.ell(gg, -0.12, 0.44, 0.24, 0.32);
+    gg.fillStyle = ink('#e0b896', 'print'); D.ell(gg, 0.02, 0.36, 0.06, 0.08);
+    gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, 0.22, 0.35, 0.03, 0.045);
+  }, { w: 0.75, h: 0.8, name: 'head side' });
+  const headSideZ = behind(headSide, Z.face), headBack = headSideZ + ext(headSide).x0;   // the back of the head (hair)
+  card(headSide, 305, { y: headY, z: headSideZ, ry: PROFILE, name: 'head side',
+    cut: band(headSide[0], jacketTop + GAP - headY, hatY - GAP - headY) });
+  // the knitted bobble hat: a frontal crown in front of the face, a profile crown behind it, a pompom on both
+  const hatPiece = (c) => P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink(c); D.rect(gg, -0.34, 0, 0.68, 0.36, 0.16);
+    gg.fillStyle = ink(P2.shade(c, -0.22)); D.rect(gg, -0.35, 0, 0.7, 0.1, 0.04);
+    gg.fillStyle = ink('#c8452d', 'print'); D.rect(gg, -0.34, 0.18, 0.68, 0.05);
+    gg.fillStyle = ink('#f3e6c8'); D.ell(gg, 0, 0.42, 0.13, 0.12);
+  }, { w: 0.75, h: 0.6, name: 'hat' });
+  card(hatPiece(hat), 306, { y: hatY, z: Z.hat, name: 'hat' });
+  const hatSide = hatPiece(P2.shade(hat, -0.06));
+  card(hatSide, 307, { y: hatY, z: behind(hatSide, Z.face), ry: PROFILE, name: 'hat side' });
+  // arms: a frontal + a profile card each, from shoulder pivots just outside the jacket (a swinging arm never sweeps
+  // through the body); the right hand carries the watering can, hung just below the hand
+  const armArt = (c, name) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(c); D.rect(gg, -0.1, 0.14, 0.2, 0.66, 0.09); gg.fillStyle = ink(collar); D.rect(gg, -0.1, 0.12, 0.2, 0.09, 0.04); gg.fillStyle = ink(skin); D.ell(gg, 0, 0.08, 0.09, 0.08); }, { w: 0.3, h: 0.85, name });
+  const shoulderX = jx.x1 + ext(armArt(jacket, 'arm')).x1 + SIDE;     // right against the jacket's edge, never over it
+  const arms = [-shoulderX, shoulderX].map((x, i) => {
+    const sh = new H.THREE.Group(); sh.position.set(x, 1.98, Z.jacket); body.add(sh);
+    const side = armArt(jacketSide, `arm ${i} side`);
+    card(armArt(jacket, `arm ${i}`), 330 + i, { y: -0.8, parent: sh, name: `arm ${i}` });
+    card(side, 340 + i, { y: -0.8, z: behind(side, 0), ry: PROFILE, parent: sh, name: `arm ${i} side` });
+    return sh;
+  });
+  const can = P2.drawnPiece((gg, ink) => {                           // the can, in profile: spout forward, a handle on top
+    gg.fillStyle = ink('#9fb0b0'); D.rect(gg, -0.2, 0, 0.4, 0.36, 0.05); D.poly(gg, [[0.16, 0.12], [0.24, 0.16], [0.48, 0.44], [0.44, 0.48]]);
+    gg.fillStyle = ink('#7c8c8c'); D.rect(gg, -0.12, 0.34, 0.24, 0.12, 0.04);
+    gg.fillStyle = ink('#5f6d6d', 'print'); D.rect(gg, -0.2, 0.1, 0.4, 0.03); D.rect(gg, -0.2, 0.24, 0.4, 0.03);
+  }, { w: 1.05, h: 0.55, name: 'watering can' });
+  card(can, 350, { y: -0.8 - GAP - ext(can).y1, ry: PROFILE, parent: arms[1], name: 'watering can' });
+  // the basket on the back: its side card right behind the torso's (a plane aside where it passes the head's profile),
+  // its card behind both (seen from behind: the weave on its back); greens poke up at the shoulders
+  const basket = (side) => P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink('#3f7a3a'); for (const [x, a] of [[-0.18, -0.3], [-0.02, 0.1], [0.14, 0.4]]) D.poly(gg, [[x - 0.05, 0.8], [x + 0.05, 0.8], [x + Math.sin(a) * 0.3 + 0.03, 1.32], [x + Math.sin(a) * 0.3 - 0.03, 1.32]]);
+    gg.fillStyle = ink(side ? '#a67c40' : '#b58a4a'); D.rect(gg, side ? -0.22 : -0.32, 0, side ? 0.44 : 0.64, 0.86, 0.1);
+    gg.fillStyle = ink('#8a6230', 'print'); for (let k = 0; k < 4; k++) D.rect(gg, side ? -0.22 : -0.32, 0.12 + k * 0.18, side ? 0.44 : 0.64, 0.05);
+  }, { w: 0.75, h: 1.4, name: 'basket' });
+  const basketSide = basket(true), bs = ext(basketSide), basketY = 0.96, DEPTH = 0.25;   // its depth: the side card trimmed
+  const basketSideZ = jacketBack - GAP - bs.x1, basketZ = basketSideZ + bs.x1 - DEPTH - GAP - T / 2;
+  card(basketSide, 361, { x: T + SIDE, y: basketY, z: basketSideZ, ry: PROFILE, name: 'basket side', cut: band(basketSide[0], bs.x1 - DEPTH, 9, 0) });
+  card(basket(false), 360, { y: basketY, z: Math.min(basketZ, headBack - T / 2 - GAP), name: 'basket' });
+  // the stride (motion.md section 8): the phase runs with the distance walked; in the stance a leg's angle is LINEAR in
+  // distance, so the planted foot stays put; the swing eases forward; arms swing opposite the legs (the loaded arm
+  // less); the body bobs twice per stride. Rotation only, never a scale.
+  const legLen = 0.97 * 1.25, stepLen = 1.2, R = stepLen / (2 * legLen);
+  const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * R; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
+  g.userData.stride = (walked, gait) => {
+    const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
+    legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;              // + forward = the foot toward +z
+    arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.7 * 0.3;   // opposite the leg on its side; the can arm swings less
+    body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
+  };
+  return g;
+};

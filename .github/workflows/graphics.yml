@@ -32,6 +32,8 @@ jobs:
           path: build/web/
           if-no-files-found: error
           retention-days: 7
+      - name: Render Lam Choi village game and film
+        run: python studio.py village-still
       - name: Render small upstream structure test
         run: python studio.py smoke
       - name: Render original full-size examples
