@@ -15,7 +15,7 @@ export const lensById=new Map(LENSES.map(v=>[v.id,v]));
 export function validateCinema(value){
  const v=value??{};if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Thiết lập điện ảnh không hợp lệ');
  const lighting=v.lighting??'classic',lens=v.lens??'standard',motion=v.motion??'classic';
- if(!lightingById.has(lighting)||!lensById.has(lens)||!['classic','natural'].includes(motion))throw Error('Thiết lập điện ảnh không hợp lệ');
+ if(!lightingById.has(lighting)||!lensById.has(lens)||!['classic','natural','rigged'].includes(motion))throw Error('Thiết lập điện ảnh không hợp lệ');
  return {lighting,lens,motion}
 }
 const clamp=v=>Math.min(1,Math.max(0,v));

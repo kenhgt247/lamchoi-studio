@@ -22,7 +22,7 @@ const Q=query, payload=await response.json(), project=Q.has('editor')?readDraft(
 const speechTracks=film?(Q.has('export')?validateSpeech(payload.speech,project):previewSpeech(project)):[];
 const animationState={},actionState={};
 const scriptedActors=new Set(project.actions.map(a=>a.actor));
-const look=lightingById.get(project.cinema.lighting),lens=lensById.get(project.cinema.lens),natural=film&&project.cinema.motion==='natural';
+const look=lightingById.get(project.cinema.lighting),lens=lensById.get(project.cinema.lens),rigged=film&&project.cinema.motion==='rigged',natural=film&&project.cinema.motion!=='classic';
 const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,target:[0,1.5,0],fov:lens.fov},subject:[0,0],focus:[0,1.7,0],play:!film,walkArea:{x0:-22,x1:22,z0:-25,z1:17},camBox:{x0:-3,x1:3,z0:-8,z1:3},light:look.light,lens:{focusBand:lens.focusBand,maxBlur:lens.maxBlur,haze:look.haze,hazeAmount:look.hazeAmount},roam:film});
 const r=P.rng(project.seed), pond=W.pond, inPond=(x,z)=>((x-pond.x)/pond.rx)**2+((z-pond.z)/pond.rz)**2<1.06;
 const pathX=z=>1.25*Math.sin(z*.13);
@@ -72,7 +72,7 @@ for(const p of W.props){
  const placed=place(cached.piece,p.x,p.z,{scale:p.scale,yaw:p.yaw,cross:spec.cross,solid:spec.solid*p.scale,sway:p.type==='banana'||p.type==='flower'?.18:0,materials:cached.materials});
  placedProps.push({id:p.id,type:p.type,placed});
 }
-const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
+const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural,rigged});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
 const life=createLife({scene:H.scene,camera:H.camera,heroHeight:H.heroHeight,seed:77});
@@ -102,6 +102,7 @@ if(film){
    const walking=i===0&&Math.hypot(a.x-b.x,a.z-b.z)>.001;
    if(action){actionState[c.id]={...action,...doll.userData.actionPose(action)};}
    if(natural){const e=expression(t,i,speech,action);animationState[c.id].expression=doll.userData.expressive(e);}
+   if(rigged)animationState[c.id].rig=doll.userData.rigState();
    if(!action&&i!==0)h.group.rotation.y=i===1?-.4:0;
    if(!action&&!walking&&speech.weight>0){
     const p=h.group.position,yaw=h.group.rotation.y,wanted=Math.atan2(H.camera.position.x-p.x,H.camera.position.z-p.z);

@@ -1,5 +1,6 @@
 // Adapted from xikhar/papercraft, MIT, pinned commit 30e9aaf. See LICENSE-PAPERCRAFT.txt.
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import {gaitJoints,clipJoints,speechJoints,soleY} from './rig.mjs';
 import {makeCard} from 'papercraft/lib/paperkit-3d.js';
 const D=P2.draw2;
 export const createGardener = (H, costume = {}) => {
@@ -20,7 +21,13 @@ export const createGardener = (H, costume = {}) => {
   }, pts);
   const plain = (c) => (P) => { P.gradient(P2.shade(c, 0.08), P2.shade(c, -0.1), 0.5); P.felt(); P.innerShade(P2.shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
   const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = '#edc49e', hair = costume.model==='elder'?'#beb9ae':'#392b23';
-  const model=costume.model||'gardener';
+  const model=costume.model||'gardener',rigged=costume.rigged===true;
+  const knees=[],ankles=[],elbows=[],wrists=[];
+  let jointPose=gaitJoints(0,0);
+  // Overlapping printed segments keep a paper joint connected throughout flexion.
+  const segment=(color,w,h,name)=>P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink(color);D.rect(gg,-w/2,0,w,h,Math.min(w*.35,.08));gg.fillStyle=ink(P2.shade(color,-.15),'print');D.rect(gg,-w*.38,.04,w*.76,.035,.015)},{w:w+.04,h:h+.02,name});
+  const pair=(parent,color,w,h,y,seed,name)=>{const a=segment(color,w,h,name),b=segment(P2.shade(color,-.08),w*.83,h,name+' profile');card(a,seed,{y,parent,name});card(b,seed+100,{y,z:behind(b,0),ry:PROFILE,parent,name:name+' profile'});};
+  const pivot=(parent,name,y)=>{const n=new H.THREE.Group();n.name=name;n.position.y=y;parent.add(n);return n};
   // the layers, front to back: hat (z 0.16), face (0.08), jacket and arms (0), legs (-0.16); the profiles behind them
   const Z = { hat: 0.16, face: 0.08, jacket: 0, legs: -0.16 };
   // the torso: the jacket front (collar, buttons, a pocket) with its side (a seam, a side pocket) behind it; a plain back
@@ -48,9 +55,20 @@ export const createGardener = (H, costume = {}) => {
   const hipX = ext(legFront(0)).x1 + T / 2 + SIDE;                       // the inner edge clears the jacket's side card
   const legs = [-hipX, hipX].map((x, i) => {
     const hip = new H.THREE.Group(); hip.position.set(x, 0.95, Z.legs); body.add(hip);
-    const side = legSide(i);
-    card(legFront(i), 310 + i, { y: -0.97, parent: hip, name: `leg ${i}` });
-    card(side, 320 + i, { y: -0.97, z: behind(side, 0), ry: PROFILE, parent: hip, name: `leg ${i} side` });
+    if(rigged){
+      hip.name='hip-'+i;
+      const knee=pivot(hip,'knee-'+i,-.45),ankle=pivot(knee,'ankle-'+i,-.39);
+      knees.push(knee);ankles.push(ankle);
+      pair(hip,trousers,.23,.51,-.49,510+i,'thigh-'+i);
+      pair(knee,trousers,.21,.45,-.43,520+i,'shin-'+i);
+      const shoe=P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink('#4a2a18');D.rect(gg,-.135,0,.27,.19,.07)},{w:.3,h:.21,name:'shoe'});
+      const shoeSide=P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink('#4a2a18');D.rect(gg,-.12,0,.32,.19,.07)},{w:.36,h:.21,name:'shoe profile'});
+      card(shoe,530+i,{y:-.13,parent:ankle,name:'shoe-'+i});card(shoeSide,540+i,{y:-.13,z:behind(shoeSide,0),ry:PROFILE,parent:ankle,name:'shoe profile-'+i});
+    }else{
+      const side=legSide(i);
+      card(legFront(i),310+i,{y:-.97,parent:hip,name:'leg '+i});
+      card(side,320+i,{y:-.97,z:behind(side,0),ry:PROFILE,parent:hip,name:'leg '+i+' side'});
+    }
     return hip;
   });
   // the head: a face in front of the jacket (hair printed on its back), its profile behind it, trimmed to the band
@@ -94,9 +112,20 @@ export const createGardener = (H, costume = {}) => {
   const shoulderX = jx.x1 + ext(armArt(jacket, 'arm')).x1 + SIDE;     // right against the jacket's edge, never over it
   const arms = [-shoulderX, shoulderX].map((x, i) => {
     const sh = new H.THREE.Group(); sh.position.set(x, 1.98, Z.jacket); body.add(sh);
-    const side = armArt(jacketSide, `arm ${i} side`);
-    card(armArt(jacket, `arm ${i}`), 330 + i, { y: -0.8, parent: sh, name: `arm ${i}` });
-    card(side, 340 + i, { y: -0.8, z: behind(side, 0), ry: PROFILE, parent: sh, name: `arm ${i} side` });
+    if(rigged){
+      sh.name='shoulder-'+i;
+      const elbow=pivot(sh,'elbow-'+i,-.36),wrist=pivot(elbow,'wrist-'+i,-.30);
+      elbows.push(elbow);wrists.push(wrist);
+      pair(sh,jacket,.22,.42,-.40,550+i,'upper-arm-'+i);
+      pair(elbow,jacket,.20,.36,-.34,560+i,'forearm-'+i);
+      const hand=P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink(collar);D.rect(gg,-.1,.12,.20,.08,.03);gg.fillStyle=ink(skin);D.ell(gg,0,.07,.09,.08)},{w:.23,h:.22,name:'hand'});
+      card(hand,570+i,{y:-.14,parent:wrist,name:'hand-'+i});
+      const grip=pivot(wrist,'grip-'+i,-.13);grip.position.z=.07;
+    }else{
+      const side=armArt(jacketSide,'arm '+i+' side');
+      card(armArt(jacket,'arm '+i),330+i,{y:-.8,parent:sh,name:'arm '+i});
+      card(side,340+i,{y:-.8,z:behind(side,0),ry:PROFILE,parent:sh,name:'arm '+i+' side'});
+    }
     return sh;
   });
   const can = P2.drawnPiece((gg, ink) => {                           // the can, in profile: spout forward, a handle on top
@@ -104,7 +133,7 @@ export const createGardener = (H, costume = {}) => {
     gg.fillStyle = ink('#7c8c8c'); D.rect(gg, -0.12, 0.34, 0.24, 0.12, 0.04);
     gg.fillStyle = ink('#5f6d6d', 'print'); D.rect(gg, -0.2, 0.1, 0.4, 0.03); D.rect(gg, -0.2, 0.24, 0.4, 0.03);
   }, { w: 1.05, h: 0.55, name: 'watering can' });
-  if(model==='gardener')card(can, 350, { y: -0.8 - GAP - ext(can).y1, ry: PROFILE, parent: arms[1], name: 'watering can' });
+  if(model==='gardener')card(can, 350, { y: (rigged?-.14:-.8) - GAP - ext(can).y1, ry: PROFILE, parent: rigged?wrists[1]:arms[1], name: 'watering can' });
   // the basket on the back: its side card right behind the torso's (a plane aside where it passes the head's profile),
   // its card behind both (seen from behind: the weave on its back); greens poke up at the shoulders
   const basket = (side) => P2.drawnPiece((gg, ink) => {
@@ -131,6 +160,12 @@ export const createGardener = (H, costume = {}) => {
   // less); the body bobs twice per stride. Rotation only, never a scale.
   const legLen = 0.97 * 1.25, stepLen = 1.2, R = stepLen / (2 * legLen);
   const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * R; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
+  function applyJoints(p){
+    jointPose=p;
+    if(!rigged)return;
+    p.forEach((a,i)=>{knees[i].rotation.x=a.knee;ankles[i].rotation.x=a.ankle;elbows[i].rotation.x=a.elbow;wrists[i].rotation.z=(i===0?-1:1)*a.wrist});
+  }
+  if(rigged)g.userData.rigState=()=>({joints:[0,1].map(i=>({knee:knees[i].rotation.x,ankle:ankles[i].rotation.x,elbow:elbows[i].rotation.x,wrist:wrists[i].rotation.z,hip:legs[i].rotation.x,shoulder:arms[i].rotation.x,grip:wrists[i].children.some(n=>n.name==='grip-'+i)})),bodyY:body.position.y});
   g.userData.stride = (walked, gait) => {
     const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
     body.rotation.set(0,0,0);body.position.z=0;
@@ -138,6 +173,7 @@ export const createGardener = (H, costume = {}) => {
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;              // + forward = the foot toward +z
     arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.7 * 0.3;   // opposite the leg on its side; the can arm swings less
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
+    if(rigged){applyJoints(gaitJoints(walked,gait));if(gait>.001){const low=Math.min(...legs.map((l,i)=>soleY(l.rotation.x,knees[i].rotation.x,ankles[i].rotation.x)));body.position.y= -.02-low+Math.abs(Math.sin(ph))*.012*gait;}}
   };
   // Flat ink shapes on the same front face, not a detached floating mouth.
   if(animated){
@@ -155,6 +191,7 @@ export const createGardener = (H, costume = {}) => {
       const w=speech.weight,t=speech.elapsed;
       arms[0].rotation.z=speech.gesture==='wave'?-(.3+.18*Math.sin(t*9))*w:speech.gesture==='talk'?-(.13+.15*open)*w:speech.gesture==='calm'?-.06*w:0;
       if(speech.gesture==='wave')arms[0].rotation.x-=.35*w;
+      if(rigged)applyJoints(speechJoints(jointPose,speech));
       return {mouth:open,mouthHeight:mouth.scale.y,eyeHeight:eyes[0].scale.y,armAngle:arms[0].rotation.z};
     };
   }
@@ -167,6 +204,7 @@ export const createGardener = (H, costume = {}) => {
     if(a.type==='sit'){body.position.y=-.73*w;legs[0].rotation.x=-1.35*w;legs[1].rotation.x=-1.35*w;arms[0].rotation.x=-.40*w;arms[1].rotation.x=-.40*w;}
     if(a.type==='work'){body.rotation.x=.20*w;arms[0].rotation.x=-(.5+.34*Math.sin(t*6))*w;arms[1].rotation.x=-(.5+.34*Math.sin(t*6+Math.PI))*w;}
     if(a.type==='run'){body.rotation.x=.14*w;body.position.y+=.055*Math.abs(Math.sin(a.walked*4))*w;}
+    if(rigged){applyJoints(clipJoints(a,jointPose));if(a.type==='sit')body.position.y=-.43*w;}
     return {bodyY:body.position.y,bodyPitch:body.rotation.x,leftArmZ:arms[0].rotation.z,leftArmX:arms[0].rotation.x,rightArmX:arms[1].rotation.x,leftLegX:legs[0].rotation.x};
   };
   if(costume.natural){
