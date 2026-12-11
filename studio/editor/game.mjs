@@ -38,7 +38,7 @@ export function createQuest(game){
   }else message="Tiến gần vật phẩm hoặc nhân vật rồi nhấn E.";
   return snapshot()
  }
- function reset(){started=null;status="ready";score=0;collected=new Set();message=game.intro;return snapshot()}
+ function reset(){started=null;now=0;status="ready";score=0;collected=new Set();message=game.intro;return snapshot()}
  function nearby(player,npc){return game.items.some(a=>!collected.has(a.id)&&dist(player,a)<=1.7)||dist(player,npc)<=3.2}
  return {snapshot,tick,start,interact,reset,nearby};
 }

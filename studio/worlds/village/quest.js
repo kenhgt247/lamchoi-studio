@@ -24,9 +24,8 @@ export function mountQuest(H,game,hero,npc,place,capture){
   hud.dataset.state=s.status;
  }
  function use(){quest.interact(position(),target(),clock);paint()}
- function restart(){quest.reset();hero.group.position.set(hero.group.position.x,hero.group.position.y,hero.group.position.z);paint()}
  start.onclick=()=>{quest.start(clock);paint()};
- interact.onclick=use;reset.onclick=()=>{H.restart?.();restart()};
+ interact.onclick=use;reset.onclick=()=>location.reload();
  addEventListener('keydown',e=>{if(e.key.toLowerCase()==="e"&&!e.repeat){e.preventDefault();use()}});
  H.onRestart(()=>{clock=0;quest.reset();paint()});
  H.onStep((t,dt)=>{clock=t;quest.tick(t);paint()});
