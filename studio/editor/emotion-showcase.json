@@ -1,0 +1,375 @@
+{
+  "id": "village",
+  "title": "Một ngày nhiều cảm xúc",
+  "duration": 20,
+  "fps": 30,
+  "seed": 196,
+  "world": {
+    "ground": "#c5ca98",
+    "path": "#e6cba0",
+    "water": "#65a59c",
+    "rice": "#b6a342",
+    "ink": "#403324",
+    "bounds": {
+      "x0": -44,
+      "x1": 44,
+      "z0": -40,
+      "z1": 36
+    },
+    "pond": {
+      "x": -13,
+      "z": -4,
+      "rx": 8,
+      "rz": 6
+    },
+    "fields": [
+      {
+        "x": 12,
+        "z": 3,
+        "w": 12,
+        "d": 12
+      },
+      {
+        "x": 14,
+        "z": -13,
+        "w": 15,
+        "d": 10
+      },
+      {
+        "x": -13,
+        "z": -20,
+        "w": 15,
+        "d": 10
+      }
+    ],
+    "houses": [
+      {
+        "x": -7,
+        "z": -15,
+        "w": 5.6,
+        "d": 4.2,
+        "wallH": 3.3,
+        "roofH": 2.1,
+        "roof": "#a64f37",
+        "yaw": 0.12
+      },
+      {
+        "x": 4,
+        "z": -18,
+        "w": 6,
+        "d": 4.2,
+        "wallH": 3.6,
+        "roofH": 2.4,
+        "roof": "#b65e43",
+        "yaw": -0.12
+      },
+      {
+        "x": 9,
+        "z": -25,
+        "w": 5,
+        "d": 3.6,
+        "wallH": 3.1,
+        "roofH": 2,
+        "roof": "#914934",
+        "yaw": 0.2
+      }
+    ],
+    "props": [
+      {
+        "id": "flower",
+        "type": "flower",
+        "x": 3,
+        "z": -2,
+        "scale": 1.2,
+        "yaw": 0,
+        "color": "#d98b83"
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "an",
+      "name": "An",
+      "x": -0.8,
+      "z": 0,
+      "jacket": "#e5dccc",
+      "hat": "#d9b06b",
+      "trousers": "#40536b",
+      "scale": 1.15,
+      "voice": "Hải Đăng",
+      "model": "student"
+    },
+    {
+      "id": "ba",
+      "name": "Bà",
+      "x": 1.1,
+      "z": -0.2,
+      "jacket": "#a56a65",
+      "hat": "#c5a16c",
+      "trousers": "#53443e",
+      "scale": 1.15,
+      "voice": "Ngọc Linh",
+      "model": "elder"
+    }
+  ],
+  "shots": [
+    {
+      "at": 0,
+      "target": [
+        -0.7,
+        2.4,
+        0
+      ],
+      "dist": 12,
+      "azim": 0,
+      "pitch": 15
+    },
+    {
+      "at": 5,
+      "target": [
+        -0.7,
+        2.35,
+        0
+      ],
+      "dist": 12,
+      "azim": 5,
+      "pitch": 15
+    },
+    {
+      "at": 10,
+      "target": [
+        -0.45,
+        2.25,
+        0
+      ],
+      "dist": 13,
+      "azim": 0,
+      "pitch": 16
+    },
+    {
+      "at": 12,
+      "target": [
+        1,
+        2.35,
+        -0.2
+      ],
+      "dist": 12,
+      "azim": 0,
+      "pitch": 15
+    },
+    {
+      "at": 15,
+      "target": [
+        -0.7,
+        2.35,
+        0
+      ],
+      "dist": 12,
+      "azim": -3,
+      "pitch": 15
+    },
+    {
+      "at": 20,
+      "target": [
+        0,
+        1.7,
+        0
+      ],
+      "dist": 22,
+      "azim": 0,
+      "pitch": 24
+    }
+  ],
+  "walk": [
+    {
+      "at": 0,
+      "x": -0.8,
+      "z": 0
+    },
+    {
+      "at": 20,
+      "x": -0.8,
+      "z": 0
+    }
+  ],
+  "lines": [
+    {
+      "id": "one",
+      "at": 1.1,
+      "speaker": "an",
+      "gesture": "calm",
+      "show": "Hôm nay cháu vui lắm!",
+      "say": "Hôm nay cháu vui lắm!"
+    },
+    {
+      "id": "two",
+      "at": 5.2,
+      "speaker": "an",
+      "gesture": "calm",
+      "show": "Ôi, sách của cháu đâu rồi?",
+      "say": "Ôi, sách của cháu đâu rồi?"
+    },
+    {
+      "id": "three",
+      "at": 10.4,
+      "speaker": "ba",
+      "gesture": "calm",
+      "show": "Đừng lo, bà ở đây.",
+      "say": "Đừng lo, bà ở đây."
+    },
+    {
+      "id": "four",
+      "at": 16,
+      "speaker": "an",
+      "gesture": "calm",
+      "show": "A, cháu tìm thấy rồi!",
+      "say": "A, cháu tìm thấy rồi!"
+    }
+  ],
+  "actions": [
+    {
+      "id": "an-stand",
+      "actor": "an",
+      "type": "wave",
+      "at": 0,
+      "length": 0.8,
+      "yaw": 0
+    },
+    {
+      "id": "ba-stand",
+      "actor": "ba",
+      "type": "wave",
+      "at": 0,
+      "length": 0.8,
+      "yaw": 0
+    }
+  ],
+  "cinema": {
+    "lighting": "golden",
+    "lens": "portrait",
+    "motion": "rigged"
+  },
+  "interactions": null,
+  "emotions": [
+    {
+      "id": "emo-0",
+      "actor": "an",
+      "at": 0,
+      "emotion": "happy",
+      "intensity": 0.95,
+      "gaze": 0
+    },
+    {
+      "id": "emo-1",
+      "actor": "an",
+      "at": 3,
+      "emotion": "happy",
+      "intensity": 1,
+      "gaze": 0.4
+    },
+    {
+      "id": "emo-2",
+      "actor": "an",
+      "at": 4.5,
+      "emotion": "surprise",
+      "intensity": 1,
+      "gaze": -0.6
+    },
+    {
+      "id": "emo-3",
+      "actor": "an",
+      "at": 6.5,
+      "emotion": "fear",
+      "intensity": 1,
+      "gaze": -0.5
+    },
+    {
+      "id": "emo-4",
+      "actor": "an",
+      "at": 8.5,
+      "emotion": "angry",
+      "intensity": 0.9,
+      "gaze": 0
+    },
+    {
+      "id": "emo-5",
+      "actor": "an",
+      "at": 10,
+      "emotion": "sad",
+      "intensity": 1,
+      "gaze": 0.5
+    },
+    {
+      "id": "emo-6",
+      "actor": "an",
+      "at": 13,
+      "emotion": "thoughtful",
+      "intensity": 0.85,
+      "gaze": 0.7
+    },
+    {
+      "id": "emo-7",
+      "actor": "an",
+      "at": 15,
+      "emotion": "surprise",
+      "intensity": 1,
+      "gaze": -0.5
+    },
+    {
+      "id": "emo-8",
+      "actor": "an",
+      "at": 17,
+      "emotion": "happy",
+      "intensity": 1,
+      "gaze": 0.4
+    },
+    {
+      "id": "emo-9",
+      "actor": "an",
+      "at": 20,
+      "emotion": "happy",
+      "intensity": 0.8,
+      "gaze": 0
+    },
+    {
+      "id": "emo-10",
+      "actor": "ba",
+      "at": 0,
+      "emotion": "neutral",
+      "intensity": 1,
+      "gaze": -0.6
+    },
+    {
+      "id": "emo-11",
+      "actor": "ba",
+      "at": 7,
+      "emotion": "surprise",
+      "intensity": 0.5,
+      "gaze": -0.6
+    },
+    {
+      "id": "emo-12",
+      "actor": "ba",
+      "at": 10,
+      "emotion": "thoughtful",
+      "intensity": 0.8,
+      "gaze": -0.8
+    },
+    {
+      "id": "emo-13",
+      "actor": "ba",
+      "at": 12,
+      "emotion": "happy",
+      "intensity": 0.8,
+      "gaze": -0.7
+    },
+    {
+      "id": "emo-14",
+      "actor": "ba",
+      "at": 18,
+      "emotion": "happy",
+      "intensity": 1,
+      "gaze": -0.5
+    }
+  ]
+}

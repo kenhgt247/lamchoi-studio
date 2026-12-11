@@ -1,0 +1,69 @@
+name: Expression Studio MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/emotion*'
+      - 'tests/emotion*'
+      - '.github/workflows/emotion-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/emotions.test.mjs tests/interactions.test.mjs tests/rig.test.mjs tests/cinema.test.mjs tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs tests/speech.test.mjs tests/film.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python tests/interaction_browser.py
+      - run: python tests/emotion_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render emotion showcase with local speech
+        run: python film_pipeline.py --project studio/editor/emotion-showcase.json --output-dir output/emotion-showcase --quality review
+      - name: Verify emotion tracks and normalize audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from multiscene_pipeline import audio_check
+          from film_pipeline import verify_video
+          import subprocess
+          root=Path('output/emotion-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert p['cinema']['motion']=='rigged' and len(p['emotions'])==15 and len({e['emotion'] for e in p['emotions']})==7
+          assert v['voiceLines']==4 and abs(v['final']['durationSec']-20)<.2
+          subprocess.run(['ffmpeg','-v','error','-i',str(root/'lamchoi-film.mp4'),'-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-y',str(root/'emotion-studio.mp4')],check=True)
+          v['normalizedFinal']=verify_video(root/'emotion-studio.mp4',540,960,30,20)
+          v['normalizedAudio']=audio_check(root/'emotion-studio.mp4')
+          (root/'verification.json').write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emotion-showcase-mp4
+          path: |
+            output/emotion-showcase/emotion-studio.mp4
+            output/emotion-showcase/verification.json
+            output/emotion-showcase/project.json
+            output/emotion-*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -183,6 +183,36 @@ export const createGardener = (H, costume = {}) => {
     const mark=(x,y,mat,w,h)=>{const m=new H.THREE.Mesh(disk,mat);m.position.set(x,1.88+y,Z.face+T/2+.002);m.scale.set(w,h,1);m.name='face-detail';body.add(m);return m};
     const eyes=[mark(-.12,.35,eyeInk,.04,.05),mark(.12,.35,eyeInk,.04,.05)];
     const mouth=mark(0,.185,mouthInk,.07,.015);
+    // Optional acting layers share the same head pivot as the original face.
+    const acting=costume.acting===true;
+    let whites=[],brows=[],smileDots=[];
+    if(acting){
+      const white=new H.THREE.MeshBasicMaterial({color:'#f8ead6'});
+      whites=[mark(-.12,.35,white,.067,.065),mark(.12,.35,white,.067,.065)];
+      whites.forEach(m=>m.position.z-=.001);
+      eyes.forEach(m=>m.position.z+=.003);
+      brows=[mark(-.12,.455,eyeInk,.062,.010),mark(.12,.455,eyeInk,.062,.010)];
+      smileDots=Array.from({length:11},(_,i)=>mark(-.092+i*.0184,.185,mouthInk,.012,.010));
+      smileDots.forEach(m=>m.position.z+=.003);
+    }
+    let faceOrigin=null;
+    if(acting)g.userData.actFace=(e,speech,blink)=>{
+      if(!faceOrigin)faceOrigin={eyeY:eyes[0].position.y,browY:brows[0].position.y,mouthY:mouth.position.y};
+      const open=Math.max(0,Math.min(1,speech.mouth)),openness=Math.max(.10,1-.89*blink)*e.eye;
+      const jaw=Math.max(open,e.jaw*.85),speaking=Math.min(1,open*2.8);
+      for(let i=0;i<2;i++){
+        const x=i===0?-.12:.12;
+        whites[i].scale.y=.065*openness;eyes[i].scale.set(.038,.048*openness,1);eyes[i].position.x=x+e.gaze*.020;
+        brows[i].position.y=faceOrigin.browY+e.brow;brows[i].rotation.z=(i===0?-1:1)*e.browTilt;
+      }
+      mouth.scale.set(.060+.018*open-.012*e.jaw,.012+.055*jaw,1);
+      mouth.visible=jaw>.075||Math.abs(e.smile)<.15;
+      for(let i=0;i<smileDots.length;i++){
+        const x=(i-5)/5,m=smileDots[i];m.position.y=faceOrigin.mouthY+e.smile*.037*x*x-.011*speaking;
+        m.scale.set(.012,.009*(1-.6*speaking),1);m.visible=Math.abs(e.smile)>.08&&speaking<.65;
+      }
+      return {eyeHeight:eyes[0].scale.y,browHeight:brows[0].position.y-faceOrigin.browY,browTilt:brows[1].rotation.z,smile:e.smile,gaze:e.gaze,jaw,mouthHeight:mouth.scale.y,smileVisible:smileDots[5].visible};
+    };
     g.userData.animateFace=(speech,blink)=>{
       const open=Math.max(0,Math.min(1,speech.mouth));
       mouth.scale.set(.07+.018*open,.015+.05*open,1);
@@ -249,6 +279,12 @@ export const createGardener = (H, costume = {}) => {
       head.rotation.set(e.headPitch,e.headYaw,e.headRoll);
       body.position.y+=e.breath;body.rotation.z=e.lean;
       return {headPitch:head.rotation.x,headYaw:head.rotation.y,headRoll:head.rotation.z,bodyY:body.position.y,headParts:head.children.length};
+    };
+    if(costume.acting)g.userData.actBody=(e,action)=>{
+      head.rotation.x+=e.head;head.rotation.z+=e.roll;
+      // Body acting is additive only during idle; contact and locomotion take precedence.
+      if(!action||action.type==='idle'){body.rotation.x+=e.lean;arms[0].rotation.z-=e.shoulder;arms[1].rotation.z+=e.shoulder;}
+      return {headPitch:head.rotation.x,headRoll:head.rotation.z,bodyPitch:body.rotation.x,leftShoulder:arms[0].rotation.z};
     };
   }
   return g;

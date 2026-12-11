@@ -11,6 +11,7 @@ import {propPiece} from './asset-pieces.js';
 import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
+import {emotionAt} from '../../editor/emotions.mjs';
 import {createInteractionEngine} from './interaction-engine.js';
 import {mountQuest} from './quest.js';
 import {buildEnvironment} from './environments.js';
@@ -73,7 +74,7 @@ for(const p of W.props){
  const placed=place(cached.piece,p.x,p.z,{scale:p.scale,yaw:p.yaw,cross:spec.cross,solid:spec.solid*p.scale,sway:p.type==='banana'||p.type==='flower'?.18:0,materials:cached.materials});
  placedProps.push({id:p.id,type:p.type,placed});
 }
-const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural,rigged});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
+const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural,rigged,acting:film&&project.emotions.some(e=>e.actor===c.id)});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
 const interaction=film&&project.interactions?createInteractionEngine(H,project.interactions,chars,placedProps):null;
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
@@ -104,6 +105,8 @@ if(film){
    const walking=i===0&&Math.hypot(a.x-b.x,a.z-b.z)>.001;
    if(action){actionState[c.id]={...action,...doll.userData.actionPose(action)};}
    if(natural){const e=expression(t,i,speech,action);animationState[c.id].expression=doll.userData.expressive(e);}
+   const emotion=emotionAt(project.emotions,c.id,t);
+   if(emotion){const face=doll.userData.actFace(emotion,speech,blinkAt(t,i));animationState[c.id].emotion={...emotion,...face,...doll.userData.actBody(emotion,action)};}
    if(rigged)animationState[c.id].rig=doll.userData.rigState();
    if(!action&&i!==0)h.group.rotation.y=i===1?-.4:0;
    if(!action&&!walking&&speech.weight>0){
