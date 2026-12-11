@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node studio/editor/multiscene-cli.mjs projects/asset-showcase.json
+      - run: node --test tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs tests/speech.test.mjs tests/film.test.mjs
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
       - run: python -m playwright install --with-deps chromium
@@ -47,6 +47,7 @@ jobs:
           import json
           from pathlib import Path
           from multiscene_pipeline import audio_check
+          from film_pipeline import verify_video
           import subprocess
           root=Path('output/action-showcase')
           p=json.loads((root/'project.json').read_text(encoding='utf-8'))
@@ -54,7 +55,9 @@ jobs:
           assert len({a['type'] for a in p['actions']})==7
           assert v['voiceLines']==4 and abs(v['final']['durationSec']-20)<.2
           subprocess.run(['ffmpeg','-v','error','-i',str(root/'lamchoi-film.mp4'),'-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-y',str(root/'action-studio.mp4')],check=True)
-          audio_check(root/'action-studio.mp4')
+          v['normalizedFinal']=verify_video(root/'action-studio.mp4',540,960,30,20)
+          v['normalizedAudio']=audio_check(root/'action-studio.mp4')
+          (root/'verification.json').write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
       - uses: actions/upload-artifact@v4
         with:
