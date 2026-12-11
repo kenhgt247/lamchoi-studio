@@ -36,3 +36,13 @@ class LocalTests(unittest.TestCase):
         base="/studio-local/jobs/"+jid+"/"
         self.assertEqual(self.req("GET",base+"lamchoi-film.mp4",{"Range":"bytes=2-4"}),(206,b"234"))
         self.assertEqual(self.req("GET",base+"private.txt")[0],404)
+
+    def test_module_mime(self):
+        p=Path(self.tmp.name)/'test.mjs'
+        p.write_text('export const x=1;',encoding='utf-8')
+        c=http.client.HTTPConnection('127.0.0.1',self.port,timeout=5)
+        c.request('GET','/test.mjs')
+        r=c.getresponse()
+        self.assertEqual(r.status,200)
+        self.assertIn('javascript',r.getheader('Content-Type'))
+        r.read();c.close()

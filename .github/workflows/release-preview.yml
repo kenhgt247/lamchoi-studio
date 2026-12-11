@@ -6,6 +6,8 @@ on:
       - 'setup_studio.py'
       - 'launch_studio.py'
       - 'dependency_cache.py'
+      - 'local_studio.py'
+      - 'tests/dashboard_browser.py'
       - 'release/**'
       - 'studio/dashboard.mjs'
       - 'studio/index.html'

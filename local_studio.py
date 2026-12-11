@@ -124,6 +124,8 @@ class LocalServer(http.server.ThreadingHTTPServer):
         super().__init__(address,functools.partial(Handler,directory=str(web)))
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Windows registry can map .mjs to application/octet-stream. ES modules require JavaScript MIME.
+    extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".wasm":"application/wasm"}
     def valid_host(self):
         return self.headers.get("Host","") in {f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"}
     def authorized(self):

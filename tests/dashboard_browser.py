@@ -12,8 +12,11 @@ try:
         page=b.new_page(viewport={"width":1440,"height":950})
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
+        page.on("console",lambda m:print("BROWSER:",m.text,flush=True) if m.type=="error" else None)
         url=f"http://127.0.0.1:{server.server_port}/"
         page.goto(url)
+        response=page.request.get(url+"dashboard.mjs")
+        assert "javascript" in response.headers.get("content-type",""),response.headers
         page.wait_for_function("document.querySelector('#service').dataset.ready==='true'")
         (ROOT/"output").mkdir(exist_ok=True)
         page.screenshot(path=str(ROOT/"output/dashboard.png"))
