@@ -1,0 +1,361 @@
+{
+  "id": "village",
+  "title": "Chiều vàng bên vườn",
+  "duration": 20,
+  "fps": 30,
+  "seed": 196,
+  "world": {
+    "ground": "#c5ca98",
+    "path": "#e6cba0",
+    "water": "#65a59c",
+    "rice": "#b6a342",
+    "ink": "#403324",
+    "bounds": {
+      "x0": -44,
+      "x1": 44,
+      "z0": -40,
+      "z1": 36
+    },
+    "pond": {
+      "x": -13,
+      "z": -4,
+      "rx": 8,
+      "rz": 6
+    },
+    "fields": [
+      {
+        "x": 12,
+        "z": 3,
+        "w": 12,
+        "d": 12
+      },
+      {
+        "x": 14,
+        "z": -13,
+        "w": 15,
+        "d": 10
+      },
+      {
+        "x": -13,
+        "z": -20,
+        "w": 15,
+        "d": 10
+      }
+    ],
+    "houses": [
+      {
+        "x": -7,
+        "z": -15,
+        "w": 5.6,
+        "d": 4.2,
+        "wallH": 3.3,
+        "roofH": 2.1,
+        "roof": "#a64f37",
+        "yaw": 0.12
+      },
+      {
+        "x": 4,
+        "z": -18,
+        "w": 6,
+        "d": 4.2,
+        "wallH": 3.6,
+        "roofH": 2.4,
+        "roof": "#b65e43",
+        "yaw": -0.12
+      },
+      {
+        "x": 9,
+        "z": -25,
+        "w": 5,
+        "d": 3.6,
+        "wallH": 3.1,
+        "roofH": 2,
+        "roof": "#914934",
+        "yaw": 0.2
+      }
+    ],
+    "props": [
+      {
+        "id": "asset-0",
+        "type": "bridge",
+        "color": "#ad8354",
+        "scale": 0.9,
+        "x": -7,
+        "z": -5,
+        "yaw": 0
+      },
+      {
+        "id": "asset-1",
+        "type": "table",
+        "color": "#9f7551",
+        "scale": 0.9,
+        "x": 5,
+        "z": -2,
+        "yaw": 0
+      },
+      {
+        "id": "asset-2",
+        "type": "crate",
+        "color": "#b98c58",
+        "scale": 0.9,
+        "x": 3,
+        "z": -1,
+        "yaw": 0
+      },
+      {
+        "id": "asset-3",
+        "type": "bicycle",
+        "color": "#527f79",
+        "scale": 0.85,
+        "x": -4,
+        "z": 2,
+        "yaw": 0.18
+      },
+      {
+        "id": "asset-4",
+        "type": "bus",
+        "color": "#caaf66",
+        "scale": 0.8,
+        "x": 12,
+        "z": -13,
+        "yaw": 0
+      },
+      {
+        "id": "asset-5",
+        "type": "bookcase",
+        "color": "#a78056",
+        "scale": 0.85,
+        "x": 10,
+        "z": -19,
+        "yaw": 0
+      },
+      {
+        "id": "asset-6",
+        "type": "blackboard",
+        "color": "#446f64",
+        "scale": 0.9,
+        "x": 12,
+        "z": -19,
+        "yaw": 0
+      },
+      {
+        "id": "asset-7",
+        "type": "desk",
+        "color": "#ba9765",
+        "scale": 0.9,
+        "x": 9,
+        "z": -17,
+        "yaw": 0
+      },
+      {
+        "id": "asset-8",
+        "type": "mushroom",
+        "color": "#be7054",
+        "scale": 1.1,
+        "x": -3,
+        "z": 4,
+        "yaw": 0
+      },
+      {
+        "id": "asset-9",
+        "type": "pine",
+        "color": "#52745a",
+        "scale": 1.1,
+        "x": -9,
+        "z": -7,
+        "yaw": 0
+      },
+      {
+        "id": "asset-10",
+        "type": "arch",
+        "color": "#b78a57",
+        "scale": 0.95,
+        "x": 0,
+        "z": -8,
+        "yaw": 0
+      },
+      {
+        "id": "asset-11",
+        "type": "windmill",
+        "color": "#bc9870",
+        "scale": 0.9,
+        "x": 9,
+        "z": -9,
+        "yaw": 0
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "an",
+      "name": "An",
+      "x": -1.2,
+      "z": 2,
+      "jacket": "#e5dccc",
+      "hat": "#d9b06b",
+      "trousers": "#40536b",
+      "scale": 1.15,
+      "voice": "Hải Đăng",
+      "model": "student"
+    },
+    {
+      "id": "ba",
+      "name": "Bà",
+      "x": 1.4,
+      "z": -1,
+      "jacket": "#a56a65",
+      "hat": "#c5a16c",
+      "trousers": "#53443e",
+      "scale": 1.22,
+      "voice": "Ngọc Linh",
+      "model": "elder"
+    }
+  ],
+  "shots": [
+    {
+      "at": 0,
+      "target": [
+        0,
+        1.7,
+        0
+      ],
+      "dist": 42,
+      "azim": -12,
+      "pitch": 38
+    },
+    {
+      "at": 4,
+      "target": [
+        0,
+        1.75,
+        -0.4
+      ],
+      "dist": 20,
+      "azim": 10,
+      "pitch": 23
+    },
+    {
+      "at": 8,
+      "target": [
+        1.1,
+        2.3,
+        -1
+      ],
+      "dist": 12.5,
+      "azim": 4,
+      "pitch": 16
+    },
+    {
+      "at": 12,
+      "target": [
+        -1,
+        2.3,
+        -0.5
+      ],
+      "dist": 13.5,
+      "azim": -6,
+      "pitch": 18
+    },
+    {
+      "at": 16,
+      "target": [
+        0,
+        1.8,
+        -2
+      ],
+      "dist": 23,
+      "azim": -13,
+      "pitch": 25
+    },
+    {
+      "at": 20,
+      "target": [
+        0,
+        2,
+        -5
+      ],
+      "dist": 43,
+      "azim": -5,
+      "pitch": 39
+    }
+  ],
+  "walk": [
+    {
+      "at": 0,
+      "x": -1.2,
+      "z": 2
+    },
+    {
+      "at": 20,
+      "x": -1.2,
+      "z": 2
+    }
+  ],
+  "lines": [
+    {
+      "id": "one",
+      "at": 4.3,
+      "speaker": "an",
+      "gesture": "wave",
+      "show": "Bà ơi, cháu về rồi!",
+      "say": "Bà ơi, cháu về rồi!"
+    },
+    {
+      "id": "two",
+      "at": 8.2,
+      "speaker": "ba",
+      "gesture": "calm",
+      "show": "Chiều nay đẹp quá, cháu nhỉ.",
+      "say": "Chiều nay đẹp quá, cháu nhỉ."
+    },
+    {
+      "id": "three",
+      "at": 13,
+      "speaker": "an",
+      "gesture": "talk",
+      "show": "Cháu thích ngắm vườn cùng bà.",
+      "say": "Cháu thích ngắm vườn cùng bà."
+    }
+  ],
+  "actions": [
+    {
+      "id": "an-enter",
+      "actor": "an",
+      "type": "walk",
+      "at": 0,
+      "length": 4,
+      "x": -1.2,
+      "z": -0.5,
+      "yaw": 0
+    },
+    {
+      "id": "an-wave",
+      "actor": "an",
+      "type": "wave",
+      "at": 4,
+      "length": 3,
+      "yaw": 0
+    },
+    {
+      "id": "ba-bow",
+      "actor": "ba",
+      "type": "bow",
+      "at": 8,
+      "length": 2,
+      "yaw": 0
+    },
+    {
+      "id": "an-turn",
+      "actor": "an",
+      "type": "wave",
+      "at": 12,
+      "length": 2.5,
+      "yaw": 25
+    }
+  ],
+  "cinema": {
+    "lighting": "golden",
+    "lens": "portrait",
+    "motion": "natural"
+  }
+}

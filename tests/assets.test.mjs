@@ -5,6 +5,6 @@ import {validateProject,moveItem} from '../studio/editor/project.mjs';
 import {validateMovie} from '../studio/editor/multiscene.mjs';
 import {CHARACTERS,PROPS} from '../studio/editor/assets.mjs';
 const load=()=>JSON.parse(fs.readFileSync(new URL('../studio/worlds/village/project.json',import.meta.url)));
-test('legacy compatibility and catalog',()=>{const p=validateProject(load());assert.equal(p.characters[0].model,'gardener');assert.deepEqual(p.world.props,[]);assert.equal(CHARACTERS.length,5);assert.equal(PROPS.length,8)});
+test('legacy compatibility and catalog',()=>{const p=validateProject(load());assert.equal(p.characters[0].model,'gardener');assert.deepEqual(p.world.props,[]);assert.equal(CHARACTERS.length,5);assert.equal(PROPS.length,20)});
 test('props survive canonical export and dragging',()=>{const p=load();p.world.props=PROPS.map((a,i)=>({id:'p'+i,type:a.id,x:0,z:0,scale:1,yaw:0,color:a.color}));p.characters[1].model='elder';const v=validateProject(p);moveItem(v,'props',0,5,7);assert.equal(validateProject(v).world.props[0].x,5);assert.equal(validateProject(v).characters[1].model,'elder');v.world.props[1].type='bad';assert.throws(()=>validateProject(v))});
 test('movie enforces model continuity',()=>{const m=JSON.parse(fs.readFileSync(new URL('../studio/editor/multiscene-sample.json',import.meta.url)));m.scenes[1].project.characters[0].model='student';assert.throws(()=>validateMovie(m))});

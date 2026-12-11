@@ -2,6 +2,7 @@ import {SCRIPT_HANDOFF} from './script.mjs';
 import {connectGame} from './game-ui.mjs';
 import {WORLDS,worldById,applyWorld} from './worlds.mjs';
 import {ACTIONS,actionById} from './actions.mjs';
+import {LIGHTING,LENSES} from './cinema.mjs';
 import {CHARACTERS,PROPS,propById} from './assets.mjs';
 import {connectExport} from './export.mjs';
 import {VOICES} from './voices.mjs';
@@ -30,7 +31,7 @@ function drawMap(){const m=$("map");m.replaceChildren();for(let x=-40;x<=40;x+=1
  const t=svg("text",{x:v.x,y:v.z-2.4,"font-size":1.65,"text-anchor":"middle",fill:"#243526","pointer-events":"none","paint-order":"stroke",stroke:"#e0e3bb","stroke-width":.35});t.textContent=title(k,i);g.append(t);m.append(g);});
  const route=svg("polyline",{points:project.walk.map(v=>v.x+","+v.z).join(" "),fill:"none",stroke:"#f4e6bb","stroke-width":.4,"stroke-dasharray":"1 .6","pointer-events":"none"});m.append(route);
 }
-function drawPalette(){const root=$("palette");root.replaceChildren();for(const [k,t]of [["ground","Nền"],["path","Đường"],["water","Ao"]])root.append(input(t,"color",project.world[k],v=>edit(project.world,k,v)))}
+function drawPalette(){const root=$("palette");root.replaceChildren();root.append(choice("Ánh sáng",project.cinema.lighting,LIGHTING.map(v=>[v.id,v.name]),v=>edit(project.cinema,"lighting",v)),choice("Ống kính",project.cinema.lens,LENSES.map(v=>[v.id,v.name]),v=>edit(project.cinema,"lens",v)),choice("Chuyển động phim",project.cinema.motion,[["classic","Nguyên bản"],["natural","Tự nhiên · đầu và thân"]],v=>edit(project.cinema,"motion",v)));for(const [k,t]of [["ground","Nền"],["path","Đường"],["water","Ao"]])root.append(input(t,"color",project.world[k],v=>edit(project.world,k,v)))}
 function updateAction(id,patch){
  try{const draft=clone(project),a=draft.actions.find(a=>a.id===id);Object.assign(a,patch);
  if(actionById.get(a.type).moving){const c=draft.characters.find(c=>c.id===a.actor);a.x??=c.x;a.z??=c.z}
@@ -47,7 +48,7 @@ function drawProperties(){const {kind:k,i}=selected,o=list(k)[i],root=$("propert
  if(k==="props"){root.append(choice("Mẫu đạo cụ",o.type,PROPS.map(v=>[v.id,v.name]),v=>{edit(o,"type",v);drawProperties()}));add("Tỷ lệ","scale",.5,2,.01);add("Xoay (radian)","yaw",-3.14,3.14,.01);col("Màu","color")}
  if(k==="characters"){root.append(choice("Mẫu nhân vật",o.model,CHARACTERS.map(v=>[v.id,v.name]),v=>edit(o,"model",v)));text("Tên","name",40);add("Tỷ lệ","scale",.7,1.5,.01);col("Áo","jacket");col("Mũ","hat");col("Quần","trousers");root.append(choice("Giọng nói",o.voice,VOICES.map(v=>[v.id,v.id+" — "+v.description]),v=>edit(o,"voice",v)))}
  if(k==="shots"||k==="walk"||k==="lines"){if(k==="lines"||(i>0&&i<list(k).length-1))add("Thời điểm (s)","at",0,k==="lines"?19.99:20,.01)}
- if(k==="shots"){for(const [j,n]of ["Điểm nhìn X","Điểm nhìn Y","Điểm nhìn Z"].entries())root.append(input(n,"number",o.target[j],v=>{o.target[j]=v;notify()},{min:j===1?0:-25,max:j===1?7:25,step:.1}));add("Khoảng cách","dist",25,80);add("Góc ngang (°)","azim",-65,65);add("Góc cao (°)","pitch",25,65)}
+ if(k==="shots"){for(const [j,n]of ["Điểm nhìn X","Điểm nhìn Y","Điểm nhìn Z"].entries())root.append(input(n,"number",o.target[j],v=>{o.target[j]=v;notify()},{min:j===1?0:-25,max:j===1?7:25,step:.1}));add("Khoảng cách","dist",12,80);add("Góc ngang (°)","azim",-65,65);add("Góc cao (°)","pitch",15,65)}
  if(k==="lines"){root.append(choice("Nhân vật nói",o.speaker,project.characters.map(c=>[c.id,c.name+" · "+c.voice]),v=>edit(o,"speaker",v)));root.append(choice("Cử chỉ",o.gesture,[["talk","Nói chuyện"],["wave","Vẫy tay"],["calm","Nhẹ nhàng"],["none","Không cử chỉ tay"]],v=>edit(o,"gesture",v)));text("Phụ đề","show",250);text("Lời đọc","say",250)}
  if(k==="actions"){
   const change=(key,value)=>updateAction(o.id,{[key]:value});
@@ -103,7 +104,8 @@ $("seek").onclick=()=>{try{if(mode!=="film"||!rendered)throw Error("Chọn Phim 
 $("time").oninput=()=>{$("time-label").value=Number($("time").value).toFixed(1)+" s";drawTracks()};
 $("title").onchange=()=>{project.title=$("title").value;notify()};
 $("delete").onclick=()=>{if($("delete").hidden)return;if(selected.kind==="characters"&&(project.lines.some(l=>l.speaker===project.characters[selected.i].id)||project.actions.some(a=>a.actor===project.characters[selected.i].id)||project.game?.giver===project.characters[selected.i].id)){status("Đổi nhân vật của lời thoại, hành động hoặc nhiệm vụ trước khi xóa",true);return;}list(selected.kind).splice(selected.i,1);selected={kind:"pond",i:0};redraw();notify()};
-for(const p of PROPS){const o=document.createElement("option");o.value=p.id;o.textContent=p.category+" · "+p.name;$("asset-type").append(o)}
+function filterAssets(){const root=$("asset-type"),before=root.value,q=$("asset-search").value.trim().toLocaleLowerCase("vi");root.replaceChildren();for(const p of PROPS.filter(p=>(p.name+" "+p.category+" "+p.id).toLocaleLowerCase("vi").includes(q))){const o=document.createElement("option");o.value=p.id;o.textContent=p.category+" · "+p.name;root.append(o)}if([...root.options].some(o=>o.value===before))root.value=before;document.querySelector("[data-add=props]").disabled=!root.options.length;$("asset-count").textContent=root.options.length+"/"+PROPS.length+" tài nguyên"}
+$("asset-search").oninput=filterAssets;filterAssets();
 for(const b of document.querySelectorAll("[data-add]"))b.onclick=()=>add(b.dataset.add);
 for(const [id,k]of [["add-shot","shots"],["add-walk","walk"],["add-line","lines"]])$(id).onclick=()=>add(k);
 $("save").onclick=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(valid()));status("Đã lưu bản nháp trên trình duyệt này")}catch(e){status(e.message,true)}};

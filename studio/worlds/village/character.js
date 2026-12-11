@@ -122,8 +122,8 @@ export const createGardener = (H, costume = {}) => {
   }
   if(model==='elder'){
     // Transparent ink on the face, not an extra thick card: draw two narrow ring meshes.
-    const rim=new H.THREE.MeshBasicMaterial({color:'#51483c'});for(const x of [-.12,.12]){const m=new H.THREE.Mesh(new H.THREE.RingGeometry(.067,.080,24),rim);m.position.set(x,2.23,Z.face+T/2+.004);body.add(m)}
-    const bridge=new H.THREE.Mesh(new H.THREE.PlaneGeometry(.075,.015),rim);bridge.position.set(0,2.23,Z.face+T/2+.004);body.add(bridge);
+    const rim=new H.THREE.MeshBasicMaterial({color:'#51483c'});for(const x of [-.12,.12]){const m=new H.THREE.Mesh(new H.THREE.RingGeometry(.067,.080,24),rim);m.position.set(x,2.23,Z.face+T/2+.004);m.name='face-detail';body.add(m)}
+    const bridge=new H.THREE.Mesh(new H.THREE.PlaneGeometry(.075,.015),rim);bridge.position.set(0,2.23,Z.face+T/2+.004);bridge.name='face-detail';body.add(bridge);
   }
   g.userData.model=model;
   // the stride (motion.md section 8): the phase runs with the distance walked; in the stance a leg's angle is LINEAR in
@@ -144,7 +144,7 @@ export const createGardener = (H, costume = {}) => {
     const disk=new H.THREE.CircleGeometry(1,24);
     const eyeInk=new H.THREE.MeshBasicMaterial({color:'#2a1608'});
     const mouthInk=new H.THREE.MeshBasicMaterial({color:'#8a3a22'});
-    const mark=(x,y,mat,w,h)=>{const m=new H.THREE.Mesh(disk,mat);m.position.set(x,1.88+y,Z.face+T/2+.002);m.scale.set(w,h,1);body.add(m);return m};
+    const mark=(x,y,mat,w,h)=>{const m=new H.THREE.Mesh(disk,mat);m.position.set(x,1.88+y,Z.face+T/2+.002);m.scale.set(w,h,1);m.name='face-detail';body.add(m);return m};
     const eyes=[mark(-.12,.35,eyeInk,.04,.05),mark(.12,.35,eyeInk,.04,.05)];
     const mouth=mark(0,.185,mouthInk,.07,.015);
     g.userData.animateFace=(speech,blink)=>{
@@ -169,5 +169,16 @@ export const createGardener = (H, costume = {}) => {
     if(a.type==='run'){body.rotation.x=.14*w;body.position.y+=.055*Math.abs(Math.sin(a.walked*4))*w;}
     return {bodyY:body.position.y,bodyPitch:body.rotation.x,leftArmZ:arms[0].rotation.z,leftArmX:arms[0].rotation.x,rightArmX:arms[1].rotation.x,leftLegX:legs[0].rotation.x};
   };
+  if(costume.natural){
+    const head=new H.THREE.Group();head.position.set(0,2.22,0);body.add(head);
+    for(const n of [...body.children])if(['face','head side','hat','hat side','face-detail'].includes(n.name)){
+      n.position.y-=2.22;head.add(n);
+    }
+    g.userData.expressive=(e)=>{
+      head.rotation.set(e.headPitch,e.headYaw,e.headRoll);
+      body.position.y+=e.breath;body.rotation.z=e.lean;
+      return {headPitch:head.rotation.x,headYaw:head.rotation.y,headRoll:head.rotation.z,bodyY:body.position.y,headParts:head.children.length};
+    };
+  }
   return g;
 };

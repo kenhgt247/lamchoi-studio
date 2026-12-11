@@ -1,0 +1,70 @@
+name: Cinema quality MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/editor/cinema*'
+      - 'studio/worlds/village/asset-pieces.js'
+      - 'tests/cinema*'
+      - '.github/workflows/cinema-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/cinema.test.mjs tests/editor.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/multiscene.test.mjs tests/speech.test.mjs tests/film.test.mjs
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python tests/cinema_browser.py
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render cinematic full HD film with real voices
+        run: python film_pipeline.py --project studio/editor/cinema-showcase.json --output-dir output/cinema-showcase --quality full
+      - name: Verify cinematic settings and normalize audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from multiscene_pipeline import audio_check
+          from film_pipeline import verify_video
+          import subprocess
+          root=Path('output/cinema-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert len(p['world']['props'])==12 and p['cinema']['motion']=='natural' and p['cinema']['lighting']=='golden'
+          assert v['voiceLines']==3 and abs(v['final']['durationSec']-20)<.2
+          subprocess.run(['ffmpeg','-v','error','-i',str(root/'lamchoi-film.mp4'),'-c:v','copy','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-y',str(root/'cinema-studio.mp4')],check=True)
+          v['normalizedFinal']=verify_video(root/'cinema-studio.mp4',1080,1920,30,20)
+          v['normalizedAudio']=audio_check(root/'cinema-studio.mp4')
+          (root/'verification.json').write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinema-showcase-mp4
+          path: |
+            output/cinema-showcase/cinema-studio.mp4
+            output/cinema-showcase/verification.json
+            output/cinema-showcase/project.json
+            output/cinema-classic.png
+            output/cinema-golden.png
+          if-no-files-found: error
+          retention-days: 7

@@ -13,6 +13,7 @@ import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
 import {mountQuest} from './quest.js';
 import {buildEnvironment} from './environments.js';
+import {lightingById,lensById,easedHeading,expression} from '../../editor/cinema.mjs';
 import {actionAt} from '../../editor/actions.mjs';
 import {validateSpeech,speechAt,previewSpeech,blinkAt} from './speech.mjs';
 import {readDraft,validateProject} from '../../editor/project.mjs';
@@ -21,7 +22,8 @@ const Q=query, payload=await response.json(), project=Q.has('editor')?readDraft(
 const speechTracks=film?(Q.has('export')?validateSpeech(payload.speech,project):previewSpeech(project)):[];
 const animationState={},actionState={};
 const scriptedActors=new Set(project.actions.map(a=>a.actor));
-const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,target:[0,1.5,0],fov:29},subject:[0,0],focus:[0,1.7,0],play:!film,walkArea:{x0:-22,x1:22,z0:-25,z1:17},camBox:{x0:-3,x1:3,z0:-8,z1:3},light:{key:'#ffe3b1',fill:'#e0e6cf',leak:'#7b8045',ground:'#a9a979',shadowExtent:38},lens:{focusBand:.44,maxBlur:12,haze:'#d6dec0',hazeAmount:.23},roam:film});
+const look=lightingById.get(project.cinema.lighting),lens=lensById.get(project.cinema.lens),natural=film&&project.cinema.motion==='natural';
+const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,target:[0,1.5,0],fov:lens.fov},subject:[0,0],focus:[0,1.7,0],play:!film,walkArea:{x0:-22,x1:22,z0:-25,z1:17},camBox:{x0:-3,x1:3,z0:-8,z1:3},light:look.light,lens:{focusBand:lens.focusBand,maxBlur:lens.maxBlur,haze:look.haze,hazeAmount:look.hazeAmount},roam:film});
 const r=P.rng(project.seed), pond=W.pond, inPond=(x,z)=>((x-pond.x)/pond.rx)**2+((z-pond.z)/pond.rz)**2<1.06;
 const pathX=z=>1.25*Math.sin(z*.13);
 const oval=(x,z,rx,rz)=>Array.from({length:48},(_,i)=>{let a=i*Math.PI/24;return[x+Math.cos(a)*rx,z+Math.sin(a)*rz]});
@@ -70,7 +72,7 @@ for(const p of W.props){
  const placed=place(cached.piece,p.x,p.z,{scale:p.scale,yaw:p.yaw,cross:spec.cross,solid:spec.solid*p.scale,sway:p.type==='banana'||p.type==='flower'?.18:0,materials:cached.materials});
  placedProps.push({id:p.id,type:p.type,placed});
 }
-const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
+const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
 const life=createLife({scene:H.scene,camera:H.camera,heroHeight:H.heroHeight,seed:77});
@@ -92,13 +94,14 @@ if(film){
   chars.forEach(({c,doll,h},i)=>{
    const speech=speechAt(speechTracks,c.id,t);
    const action=actionAt(project.actions,c,t);
-   if(action){h.group.position.x=action.x;h.group.position.z=action.z;h.group.rotation.y=action.yaw;doll.userData.stride(action.walked,action.gait);}
+   if(action){h.group.position.x=action.x;h.group.position.z=action.z;h.group.rotation.y=natural?easedHeading(project.actions,c,action,t,actionAt):action.yaw;doll.userData.stride(action.walked,action.gait);}
    else if(i!==0)doll.userData.stride(0,0);
    animationState[c.id]={...doll.userData.animateFace(speech,blinkAt(t,i)),active:speech.active,gesture:speech.gesture};
    // Stationary speakers gently face the camera so facial animation can be seen.
    const a=sample(project.walk,t),b=sample(project.walk,Math.max(0,t-.05));
    const walking=i===0&&Math.hypot(a.x-b.x,a.z-b.z)>.001;
    if(action){actionState[c.id]={...action,...doll.userData.actionPose(action)};}
+   if(natural){const e=expression(t,i,speech,action);animationState[c.id].expression=doll.userData.expressive(e);}
    if(!action&&i!==0)h.group.rotation.y=i===1?-.4:0;
    if(!action&&!walking&&speech.weight>0){
     const p=h.group.position,yaw=h.group.rotation.y,wanted=Math.atan2(H.camera.position.x-p.x,H.camera.position.z-p.z);
@@ -110,4 +113,4 @@ if(film){
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture||quest)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,get quest(){return quest?{...quest.snapshot(),player:quest.player}:null},get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,get cinema(){return {...project.cinema,fov:H.camera.fov}},get quest(){return quest?{...quest.snapshot(),player:quest.player}:null},get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
