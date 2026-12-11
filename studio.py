@@ -90,6 +90,7 @@ def prepare():
     (village / "harness.js").write_text(capture_harness((PC / "assets/templates/popup-3d/harness.js").read_text(encoding="utf-8")), encoding="utf-8")
     shutil.copytree(ROOT / "studio/editor", WEB / "editor", dirs_exist_ok=True)
     shutil.copy2(ROOT / "studio/index.html", WEB / "index.html")
+    shutil.copy2(ROOT / "studio/dashboard.mjs", WEB / "dashboard.mjs")
     print("Ready:", WEB)
 
 def serve(port):

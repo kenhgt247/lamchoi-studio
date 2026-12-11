@@ -1,20 +1,20 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where git >nul 2>nul || goto fail
-where python >nul 2>nul || goto fail
-where node >nul 2>nul || goto fail
-where ffmpeg >nul 2>nul || goto fail
-where ffprobe >nul 2>nul || goto fail
-git submodule update --init --recursive || goto fail
-python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio || goto fail
-python -m playwright install chromium || goto fail
-python studio.py prepare || goto fail
-echo Open http://127.0.0.1:8765/editor/ after server starts.
-python studio.py serve
+set PYTHONUTF8=1
+set "HF_HOME=%CD%\.model-cache"
+set LC_OFFLINE_DEPS=1
+if not exist ".venv\Scripts\python.exe" goto setup
+".venv\Scripts\python.exe" setup_studio.py --check
+if errorlevel 1 goto setup
+".venv\Scripts\python.exe" launch_studio.py
 if errorlevel 1 goto fail
 exit /b 0
+:setup
+echo First-time setup or update required. Run SETUP-STUDIO.cmd.
+pause
+exit /b 1
 :fail
-echo Setup failed. Check Git, Python, Node.js, FFmpeg and the error above.
+echo Studio stopped with an error. Check the message above.
 pause
 exit /b 1

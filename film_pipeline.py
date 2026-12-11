@@ -130,7 +130,8 @@ def main():
     shutil.copytree(audio,work/"public/audio",dirs_exist_ok=True,ignore=shutil.ignore_patterns("*.json"))
     write_json(work/"src/lc-narration.json",manifest)
     shutil.copy2(ROOT/"studio/remotion-entry.tsx",work/"src/lc-entry.tsx")
-    studio.npm("ci",cwd=work)
+    from dependency_cache import ensure_remotion
+    ensure_remotion(work,offline=os.environ.get("LC_OFFLINE_DEPS")=="1")
     final=run_dir/"lamchoi-film.mp4"
     studio.npm("exec","--","remotion","render","src/lc-entry.tsx","LamChoiFilm",final,"--codec=h264",f"--scale={scale}","--concurrency=2",cwd=work)
     print("LC_STAGE:verify",flush=True)

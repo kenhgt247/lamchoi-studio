@@ -1,0 +1,76 @@
+name: Studio 1.0 Windows release preview
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'setup_studio.py'
+      - 'launch_studio.py'
+      - 'dependency_cache.py'
+      - 'release/**'
+      - 'studio/dashboard.mjs'
+      - 'studio/index.html'
+      - '.github/workflows/release-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ensure FFmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: First setup including local speech weights
+        run: python setup_studio.py --warm-voice
+      - name: Verify cached startup
+        run: .\.venv\Scripts\python.exe setup_studio.py --check
+      - name: Unit tests
+        run: |
+          .\.venv\Scripts\python.exe -m unittest discover -s tests
+          node --test tests/editor.test.mjs tests/film.test.mjs tests/speech.test.mjs tests/multiscene.test.mjs tests/assets.test.mjs tests/actions.test.mjs tests/worlds.test.mjs tests/game.test.mjs tests/script.test.mjs
+      - name: Dashboard and sample handoff
+        env:
+          PYTHONPATH: .
+        run: .\.venv\Scripts\python.exe tests/dashboard_browser.py
+      - name: Render sample without reinstalling dependencies
+        env:
+          LC_OFFLINE_DEPS: '1'
+          HF_HOME: ${{ github.workspace }}/.model-cache
+        run: .\.venv\Scripts\python.exe film_pipeline.py --project studio/editor/action-showcase.json --output-dir output/release-preview --quality review
+      - name: Package revision-pinned Windows bootstrap
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force output/installer | Out-Null
+          Copy-Item release/INSTALL-LAMCHOI.cmd output/installer/
+          Copy-Item INSTALL-WINDOWS.txt output/installer/
+          $env:GITHUB_SHA | Set-Content -Encoding ascii output/installer/RELEASE-COMMIT.txt
+          Compress-Archive -Path output/installer/* -DestinationPath output/LamChoi-Studio-1.0-Preview-Windows.zip
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: lamchoi-studio-1.0-preview
+          path: |
+            output/LamChoi-Studio-1.0-Preview-Windows.zip
+            output/release-preview/lamchoi-film.mp4
+            output/release-preview/verification.json
+            output/dashboard.png
+          if-no-files-found: error
+          retention-days: 7

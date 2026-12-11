@@ -1,0 +1,11 @@
+LAM CHOI STUDIO 1.0 PREVIEW
+==========================
+Prerequisites: Windows 10/11 64-bit, Git, Python 3.12 64-bit, Node.js 22 LTS, FFmpeg and ffprobe on PATH.
+Internet is required for the first setup and model download. Install prerequisites from their official sources.
+1. Extract the bootstrap ZIP to a writable directory (avoid Program Files).
+2. Run INSTALL-LAMCHOI.cmd. It clones the exact revision in RELEASE-COMMIT.txt into lamchoi-studio and runs setup.
+3. After setup, open lamchoi-studio and run START-STUDIO.cmd. The browser opens http://127.0.0.1:8765/.
+4. For first voice export, permit model download in the export dialog, or run SETUP-STUDIO.cmd --warm-voice.
+5. Keep terminal open during export. Output is in output/studio-jobs.
+To stop, press Ctrl+C in terminal. To repair/reconfigure, run SETUP-STUDIO.cmd. Do not delete .model-cache if offline speech is needed.
+This is a source bootstrap package, not a self-contained EXE. Internet is needed for initial dependencies. No inference API subscription is required. No admin privileges are requested by this bootstrap.
