@@ -1,3 +1,4 @@
+import {characterIds,propById} from './assets.mjs';
 import {VOICES} from './voices.mjs';
 const voiceIds=new Set(VOICES.map(v=>v.id));
 // Data contract shared by the editor and the actual 3D scene.
@@ -18,8 +19,10 @@ export function validateProject(input){
  pond:{...pos(pond,"Ao"),rx:num(pond.rx,2,10,"Bán kính ao X"),rz:num(pond.rz,2,9,"Bán kính ao Z")},
  fields:arr(w.fields,0,5,"Ruộng").map((v,i)=>{obj(v,"Ruộng");return {...pos(v,"Ruộng "+i),w:num(v.w,3,16,"Rộng"),d:num(v.d,3,14,"Dài")}}),
  houses:arr(w.houses,0,6,"Nhà").map(v=>{obj(v,"Nhà");return {...pos(v,"Nhà"),w:num(v.w,3,8,"Rộng"),d:num(v.d,2.5,6,"Dài"),wallH:num(v.wallH,2,4.5,"Tường"),roofH:num(v.roofH,1,3,"Mái"),roof:color(v.roof,"Màu mái"),yaw:num(v.yaw,-Math.PI,Math.PI,"Góc nhà")}})};
+ const propIds=new Set();
+ world.props=arr(w.props??[],0,24,"Đạo cụ").map(v=>{obj(v,"Đạo cụ");const id=str(v.id,40,"ID đạo cụ");if(!/^[a-z0-9_-]+$/.test(id)||propIds.has(id)||!propById.has(v.type))throw Error("Đạo cụ sai hoặc trùng");propIds.add(id);return {id,type:v.type,...pos(v,"Đạo cụ"),scale:num(v.scale,.5,2,"Tỷ lệ"),yaw:num(v.yaw,-Math.PI,Math.PI,"Góc"),color:color(v.color,"Màu đạo cụ")}});
  const ids=new Set();
- const characters=arr(p.characters,2,4,"Nhân vật").map((v,i)=>{obj(v,"Nhân vật");const id=str(v.id,40,"ID");if(!/^[a-z0-9_-]+$/.test(id)||ids.has(id))throw Error("ID nhân vật trùng hoặc sai");ids.add(id);const voice=v.voice??(id==="ba"?"Ngọc Linh":"Hải Đăng");if(!voiceIds.has(voice))throw Error("Giọng không hợp lệ");return {id,voice,name:str(v.name,40,"Tên"),...pos(v,"Nhân vật"),jacket:color(v.jacket,"Áo"),hat:color(v.hat,"Mũ"),trousers:color(v.trousers,"Quần"),scale:num(v.scale,.7,1.5,"Tỷ lệ")}});
+ const characters=arr(p.characters,2,4,"Nhân vật").map((v,i)=>{obj(v,"Nhân vật");const id=str(v.id,40,"ID");if(!/^[a-z0-9_-]+$/.test(id)||ids.has(id))throw Error("ID nhân vật trùng hoặc sai");ids.add(id);const voice=v.voice??(id==="ba"?"Ngọc Linh":"Hải Đăng");if(!voiceIds.has(voice))throw Error("Giọng không hợp lệ");const model=v.model??"gardener";if(!characterIds.has(model))throw Error("Mẫu nhân vật không hợp lệ");return {id,voice,model,name:str(v.name,40,"Tên"),...pos(v,"Nhân vật"),jacket:color(v.jacket,"Áo"),hat:color(v.hat,"Mũ"),trousers:color(v.trousers,"Quần"),scale:num(v.scale,.7,1.5,"Tỷ lệ")}});
  if(characters[0].id!=="an"||characters[1].id!=="ba")throw Error("Giữ An và bà ở hai vị trí đầu");
  function keys(a,name,make){const v=arr(a,2,12,name).map(o=>{obj(o,name);return {at:num(o.at,0,20,"Thời gian"),...make(o)}});if(v[0].at!==0||v.at(-1).at!==20||v.some((o,i)=>i&&o.at<=v[i-1].at))throw Error(name+": thời gian phải tăng dần từ 0 đến 20");return v}
  const shots=keys(p.shots,"Camera",v=>({target:arr(v.target,3,3,"Điểm nhìn").map((x,i)=>num(x,i===1?0:-25,i===1?7:25,"Điểm nhìn")),dist:num(v.dist,25,80,"Khoảng cách"),azim:num(v.azim,-65,65,"Góc ngang"),pitch:num(v.pitch,25,65,"Góc cao")}));

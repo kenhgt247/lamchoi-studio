@@ -19,14 +19,17 @@ export const createGardener = (H, costume = {}) => {
     return out;
   }, pts);
   const plain = (c) => (P) => { P.gradient(P2.shade(c, 0.08), P2.shade(c, -0.1), 0.5); P.felt(); P.innerShade(P2.shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
-  const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = '#edc49e', hair = '#392b23';
+  const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = '#edc49e', hair = costume.model==='elder'?'#beb9ae':'#392b23';
+  const model=costume.model||'gardener';
   // the layers, front to back: hat (z 0.16), face (0.08), jacket and arms (0), legs (-0.16); the profiles behind them
   const Z = { hat: 0.16, face: 0.08, jacket: 0, legs: -0.16 };
   // the torso: the jacket front (collar, buttons, a pocket) with its side (a seam, a side pocket) behind it; a plain back
   const jacketFront = P2.drawnPiece((gg, ink) => {
     gg.fillStyle = ink(jacket); D.rect(gg, -0.38, 0, 0.76, 1.28, 0.22);
     gg.fillStyle = ink(collar); D.poly(gg, [[-0.26, 1.28], [0.26, 1.28], [0.1, 1.08], [-0.1, 1.08]]);
-    gg.fillStyle = ink('#245a72', 'print'); D.rect(gg, -0.3, 0.18, 0.2, 0.2, 0.04); D.rect(gg, -0.38, 0.62, 0.76, 0.04);
+    gg.fillStyle = ink(P2.shade(jacket,-.22), 'print'); D.rect(gg, -0.3, 0.18, 0.2, 0.2, 0.04); D.rect(gg, -0.38, 0.62, 0.76, 0.04);
+    if(model==='worker'){gg.fillStyle=ink('#f2d46e','print');D.rect(gg,-.37,.65,.74,.10);D.rect(gg,-.37,.40,.74,.10);}
+    if(model==='student'){gg.fillStyle=ink('#a45143','print');D.poly(gg,[[-.09,1.14],[.09,1.14],[.04,.86],[0,.82],[-.04,.86]]);}
     gg.fillStyle = ink('#e8c25a', 'print'); D.ell(gg, 0.04, 0.95, 0.035, 0.035); D.ell(gg, 0.04, 0.75, 0.035, 0.035); D.ell(gg, 0.04, 0.45, 0.035, 0.035);
   }, { w: 0.85, h: 1.3, name: 'jacket' });
   const jacketY = 0.78, jx = ext(jacketFront), jacketTop = jacketY + jx.y1;
@@ -57,6 +60,7 @@ export const createGardener = (H, costume = {}) => {
     gg.fillStyle = ink(skin); D.ell(gg, 0, 0.38, 0.36, 0.38);
     gg.fillStyle = ink(hair, 'print'); D.rect(gg, -0.3, 0.5, 0.6, 0.12, 0.06);
     if(!animated){gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.12, 0.35, 0.04, 0.05); D.ell(gg, 0.12, 0.35, 0.04, 0.05);}
+    if(model==='elder'){gg.fillStyle=ink('#9b755c','print');for(const x of [-.23,.17])D.rect(gg,x,.43,.065,.012);D.rect(gg,-.04,.47,.08,.012);}
     gg.fillStyle = ink('#c9845a', 'print'); for (const fx of [-0.2, -0.16, 0.16, 0.2]) D.ell(gg, fx, 0.25, 0.015, 0.015);
     if(!animated){gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.07, 0.17, 0.14, 0.03, 0.015);}
   }, { w: 0.8, h: 0.8, name: 'face' });
@@ -73,11 +77,14 @@ export const createGardener = (H, costume = {}) => {
     cut: band(headSide[0], jacketTop + GAP - headY, hatY - GAP - headY) });
   // the knitted bobble hat: a frontal crown in front of the face, a profile crown behind it, a pompom on both
   const hatPiece = (c) => P2.drawnPiece((gg, ink) => {
+    if(model==='farmer'){gg.fillStyle=ink(c);D.poly(gg,[[-.63,.02],[0,.45],[.63,.02]]);gg.fillStyle=ink(P2.shade(c,-.25),'print');for(let j=1;j<=4;j++){const y=j*.07;D.rect(gg,-.60*(1-y/.45),y,1.20*(1-y/.45),.018)}return;}
+    if(model==='worker'){gg.fillStyle=ink(c);D.rect(gg,-.37,.06,.74,.36,.18);D.rect(gg,-.46,0,.92,.10,.04);gg.fillStyle=ink(P2.shade(c,-.19),'print');D.rect(gg,-.05,.12,.10,.28,.02);return;}
+    if(model==='student'||model==='elder'){gg.fillStyle=ink(hair);D.ell(gg,0,.17,.34,.23);gg.fillStyle=ink(P2.shade(hair,.16),'print');D.ell(gg,-.14,.22,.14,.055);return;}
     gg.fillStyle = ink(c); D.rect(gg, -0.34, 0, 0.68, 0.36, 0.16);
     gg.fillStyle = ink(P2.shade(c, -0.22)); D.rect(gg, -0.35, 0, 0.7, 0.1, 0.04);
     gg.fillStyle = ink('#c8452d', 'print'); D.rect(gg, -0.34, 0.18, 0.68, 0.05);
     gg.fillStyle = ink('#f3e6c8'); D.ell(gg, 0, 0.42, 0.13, 0.12);
-  }, { w: 0.75, h: 0.6, name: 'hat' });
+  }, { w: model==='farmer'?1.35:model==='worker'?1:.75, h: 0.6, name: 'hat' });
   card(hatPiece(hat), 306, { y: hatY, z: Z.hat, name: 'hat' });
   const hatSide = hatPiece(P2.shade(hat, -0.06));
   card(hatSide, 307, { y: hatY, z: behind(hatSide, Z.face), ry: PROFILE, name: 'hat side' });
@@ -97,7 +104,7 @@ export const createGardener = (H, costume = {}) => {
     gg.fillStyle = ink('#7c8c8c'); D.rect(gg, -0.12, 0.34, 0.24, 0.12, 0.04);
     gg.fillStyle = ink('#5f6d6d', 'print'); D.rect(gg, -0.2, 0.1, 0.4, 0.03); D.rect(gg, -0.2, 0.24, 0.4, 0.03);
   }, { w: 1.05, h: 0.55, name: 'watering can' });
-  card(can, 350, { y: -0.8 - GAP - ext(can).y1, ry: PROFILE, parent: arms[1], name: 'watering can' });
+  if(model==='gardener')card(can, 350, { y: -0.8 - GAP - ext(can).y1, ry: PROFILE, parent: arms[1], name: 'watering can' });
   // the basket on the back: its side card right behind the torso's (a plane aside where it passes the head's profile),
   // its card behind both (seen from behind: the weave on its back); greens poke up at the shoulders
   const basket = (side) => P2.drawnPiece((gg, ink) => {
@@ -107,8 +114,18 @@ export const createGardener = (H, costume = {}) => {
   }, { w: 0.75, h: 1.4, name: 'basket' });
   const basketSide = basket(true), bs = ext(basketSide), basketY = 0.96, DEPTH = 0.25;   // its depth: the side card trimmed
   const basketSideZ = jacketBack - GAP - bs.x1, basketZ = basketSideZ + bs.x1 - DEPTH - GAP - T / 2;
-  card(basketSide, 361, { x: T + SIDE, y: basketY, z: basketSideZ, ry: PROFILE, name: 'basket side', cut: band(basketSide[0], bs.x1 - DEPTH, 9, 0) });
-  card(basket(false), 360, { y: basketY, z: Math.min(basketZ, headBack - T / 2 - GAP), name: 'basket' });
+  if(model==='gardener')card(basketSide, 361, { x: T + SIDE, y: basketY, z: basketSideZ, ry: PROFILE, name: 'basket side', cut: band(basketSide[0], bs.x1 - DEPTH, 9, 0) });
+  if(model==='gardener')card(basket(false), 360, { y: basketY, z: Math.min(basketZ, headBack - T / 2 - GAP), name: 'basket' });
+  if(model==='student'){
+    const bag=P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink('#45667d');D.rect(gg,-.29,0,.58,.8,.10);gg.fillStyle=ink('#76909c','print');D.rect(gg,-.22,.12,.44,.28,.05);D.rect(gg,-.20,.64,.40,.05);},{w:.64,h:.85,name:'school bag'});
+    card(bag,370,{y:1.03,z:jacketBack-GAP-T/2,name:'school bag'});
+  }
+  if(model==='elder'){
+    // Transparent ink on the face, not an extra thick card: draw two narrow ring meshes.
+    const rim=new H.THREE.MeshBasicMaterial({color:'#51483c'});for(const x of [-.12,.12]){const m=new H.THREE.Mesh(new H.THREE.RingGeometry(.067,.080,24),rim);m.position.set(x,2.23,Z.face+T/2+.004);body.add(m)}
+    const bridge=new H.THREE.Mesh(new H.THREE.PlaneGeometry(.075,.015),rim);bridge.position.set(0,2.23,Z.face+T/2+.004);body.add(bridge);
+  }
+  g.userData.model=model;
   // the stride (motion.md section 8): the phase runs with the distance walked; in the stance a leg's angle is LINEAR in
   // distance, so the planted foot stays put; the swing eases forward; arms swing opposite the legs (the loaded arm
   // less); the body bobs twice per stride. Rotation only, never a scale.

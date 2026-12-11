@@ -7,6 +7,8 @@ import {polarCameraPos} from 'papercraft/lib/paper-motion.js';
 import {renderScoreOffline} from 'papercraft/lib/paper-music.js';
 import {createHarness} from './harness.js';
 import {createGardener} from './character.js';
+import {propPiece} from './asset-pieces.js';
+import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
 import {sample} from './timeline.js';
 import {validateSpeech,speechAt,previewSpeech,blinkAt} from './speech.mjs';
@@ -53,6 +55,14 @@ for(let z=-29;z<=15;z+=3.8)for(let x=-24;x<=24;x+=4.4){
  const w=1.4+r()*1.1;place([P.shape.mound(r,{w,h:w*.52,lobes:5,depth:.16}),EX.paintBush({leaf:r()<.5?'#849d58':'#668b67'},{bands:1,flowers:r()<.35})],xx,zz,{scale:.7+r()*.4,sway:.25});
 }
 place(villageSign(),2.8,6,{solid:.25});place(EX.critter.hen(1.4),4,-10,{sway:.1});place(EX.critter.duck(1.4),pond.x+1,pond.z+1,{sway:.15});
+const propMaterials=new Map(), placedProps=[];
+for(const p of W.props){
+ const spec=propById.get(p.type),key=p.type+':'+p.color;
+ let cached=propMaterials.get(key);
+ if(!cached){const piece=propPiece(p.type,p.color);cached={piece,materials:H.printed(...piece,{cross:spec.cross})};propMaterials.set(key,cached)}
+ const placed=place(cached.piece,p.x,p.z,{scale:p.scale,yaw:p.yaw,cross:spec.cross,solid:spec.solid*p.scale,sway:p.type==='banana'||p.type==='flower'?.18:0,materials:cached.materials});
+ placedProps.push({id:p.id,type:p.type,placed});
+}
 const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
@@ -88,4 +98,4 @@ if(film){
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get animation(){return JSON.parse(JSON.stringify(animationState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},speechSource:Q.has('export')?'wav':'estimated'};
