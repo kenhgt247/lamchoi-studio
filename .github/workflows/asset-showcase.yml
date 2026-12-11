@@ -1,0 +1,60 @@
+name: Asset showcase MP4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/asset-showcase.json'
+      - '.github/workflows/asset-showcase.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  showcase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      HF_HOME: ${{ github.workspace }}/.model-cache
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node studio/editor/multiscene-cli.mjs projects/asset-showcase.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m pip install -r requirements-render.txt ./vendor/cit-voice-studio
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python voice_engine.py render --allow-model-download --output output/model-warmup
+      - name: Render real asset showcase with voices and subtitles
+        run: python multiscene_pipeline.py --project projects/asset-showcase.json --output-dir output/asset-showcase --quality review
+      - name: Verify asset coverage and audio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('output/asset-showcase')
+          p=json.loads((root/'project.json').read_text(encoding='utf-8'))
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          assert len({c['model'] for s in p['scenes'] for c in s['project']['characters']})==5
+          assert len({a['type'] for s in p['scenes'] for a in s['project']['world']['props']})==8
+          assert v['sceneCount']==2 and v['voiceLines']==7
+          assert abs(v['final']['durationSec']-40)<.2 and v['audio']['mean_volumeDb']>=-35
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-showcase-mp4
+          path: |
+            output/asset-showcase/lamchoi-film.mp4
+            output/asset-showcase/verification.json
+            output/asset-showcase/project.json
+          if-no-files-found: error
+          retention-days: 7
