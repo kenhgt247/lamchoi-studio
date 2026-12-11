@@ -1,14 +1,16 @@
 name: Original graphics verification
 on:
   push:
-    branches: [main, studio/foundation]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   graphics:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LC_SOFTWARE_GL: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +26,17 @@ jobs:
       - run: python -m pip install -r requirements-render.txt
       - run: python -m playwright install --with-deps chromium
       - run: python studio.py prepare
-      - run: python studio.py still
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graphics-preview
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Render small upstream structure test
+        run: python studio.py smoke
+      - name: Render original full-size examples
+        if: success()
+        run: python studio.py still
       - uses: actions/upload-artifact@v4
         if: always()
         with:

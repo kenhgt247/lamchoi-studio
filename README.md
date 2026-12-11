@@ -19,11 +19,12 @@ python studio.py serve
 Mở http://127.0.0.1:8765. Hai mẫu gốc: countryside (game WASD), MoTrangWeb (phim). Đây là màn hình kiểm chứng công nghệ, chưa phải trình biên tập kéo thả. Đóng cửa sổ terminal để dừng server. Windows có thể chạy START-GRAPHICS.cmd sau khi cài công cụ.
 
 ```sh
+python studio.py smoke
 python studio.py still
 python studio.py render
 ```
 
-Ảnh và phim được ghi vào output/. Render dùng capture.py gốc, không ghi hình màn hình ngẫu nhiên. GitHub Actions kiểm tra ảnh game và phim; xem artifact graphics-reference tại Actions.
+Ảnh và phim được ghi vào output/. Render dùng capture.py gốc, không ghi hình màn hình ngẫu nhiên. GitHub Actions đóng gói bản xem thử graphics-preview trước khi chạy các kiểm tra đồ họa. Tải artifact, giải nén, chạy python -m http.server 8765 --bind 127.0.0.1 trong thư mục đã giải nén, mở http://127.0.0.1:8765/. Ảnh kiểm thử ở graphics-reference. Smoke test 960x540 không thay thế kiểm chứng full-size.
 
 ## Giọng nói và dựng phim
 

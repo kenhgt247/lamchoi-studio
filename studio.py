@@ -49,6 +49,13 @@ def localize_html(s):
         raise ValueError("Không tìm thấy import Three.js dự kiến")
     return s.replace(CDN, LOCAL)
 
+def capture_harness(s):
+    # Capture is driven by step(), not the real-time animation loop.
+    old = "let last = performance.now(), auto = true;"
+    if s.count(old) != 1:
+        raise ValueError("Unexpected upstream harness")
+    return s.replace(old, "let last = performance.now(), auto = !Q.has('capture');")
+
 def prepare():
     check_sources()
     dep = ROOT / ".deps/graphics"
@@ -71,6 +78,13 @@ def prepare():
     for p in ["templates/popup-3d/index.html", "films/MoTrangWeb/index.html"]:
         if LOCAL not in (WEB / p).read_text(encoding="utf-8"):
             raise RuntimeError(f"Local Three.js import missing: {p}")
+    for p in [WEB / "templates/popup-3d/harness.js", film / "harness.js"]:
+        p.write_text(capture_harness(p.read_text(encoding="utf-8")), encoding="utf-8")
+    for p in WEB.rglob("*.html"):
+        content = p.read_text(encoding="utf-8")
+        if LOCAL in content:
+            relative = os.path.relpath(WEB / "vendor/three/three.module.js", p.parent).replace(os.sep, "/")
+            p.write_text(content.replace(LOCAL, relative if relative.startswith(".") else "./"+relative), encoding="utf-8")
     shutil.copy2(ROOT / "studio/index.html", WEB / "index.html")
     print("Ready:", WEB)
 
@@ -83,10 +97,19 @@ def serve(port):
         server.serve_forever()
 
 def capture(page, shot, size, extra=()):
-    if not (WEB / page).exists():
+    if not (WEB / page.split("?", 1)[0]).exists():
         raise RuntimeError("Chạy prepare trước")
     OUT.mkdir(exist_ok=True)
-    run(sys.executable, PC / "scripts/capture.py", WEB, shot,
+    script = BUILD / "capture.py"
+    source = (PC / "scripts/capture.py").read_text(encoding="utf-8")
+    source = source.replace("timeout=300)", "timeout=15000, polling=250)")
+    if os.environ.get("LC_SOFTWARE_GL") == "1":
+        anchor = "        try: b = p.chromium.launch(channel='chrome', headless=True, args=args)"
+        if source.count(anchor) != 1:
+            raise ValueError("Unexpected upstream capture launcher")
+        source = source.replace(anchor, "        args += ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']\n" + anchor)
+    script.write_text(source, encoding="utf-8")
+    run(sys.executable, script, WEB, shot,
         "--page", page, "--out", OUT, "--size", size, *extra)
 
 def validate_script(data):
@@ -156,7 +179,7 @@ def compose():
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="cmd",required=True)
-    for name in ["prepare","still","render","compose"]:
+    for name in ["prepare","smoke","still","render","compose"]:
         sub.add_parser(name)
     serve_p=sub.add_parser("serve")
     serve_p.add_argument("--port",type=int,default=8765)
@@ -168,6 +191,8 @@ def main():
     a=p.parse_args()
     if a.cmd=="prepare": prepare()
     elif a.cmd=="serve": serve(a.port)
+    elif a.cmd=="smoke":
+        capture("templates/popup-3d/structures.html?res=0.65","structures:overview","960x540")
     elif a.cmd=="still":
         capture("templates/popup-3d/index.html","overview","1600x900")
         capture("films/MoTrangWeb/index.html","film-12s:time=12","1080x1920")
