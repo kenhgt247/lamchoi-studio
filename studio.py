@@ -88,6 +88,7 @@ def prepare():
     village = WEB / "worlds/village"
     shutil.copytree(ROOT / "studio/worlds/village", village, dirs_exist_ok=True)
     (village / "harness.js").write_text(capture_harness((PC / "assets/templates/popup-3d/harness.js").read_text(encoding="utf-8")), encoding="utf-8")
+    shutil.copytree(ROOT / "studio/editor", WEB / "editor", dirs_exist_ok=True)
     shutil.copy2(ROOT / "studio/index.html", WEB / "index.html")
     print("Ready:", WEB)
 
