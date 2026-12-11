@@ -95,10 +95,8 @@ def prepare():
 def serve(port):
     if not (WEB / "index.html").exists():
         raise RuntimeError("Chạy python studio.py prepare trước")
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=WEB)
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
-        print(f"http://127.0.0.1:{port}/", flush=True)
-        server.serve_forever()
+    from local_studio import serve as serve_local
+    serve_local(port)
 
 def capture(page, shot, size, extra=(), output_dir=OUT):
     if not (WEB / page.split("?", 1)[0]).exists():

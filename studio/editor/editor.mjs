@@ -1,3 +1,4 @@
+import {connectExport} from './export.mjs';
 import {VOICES} from './voices.mjs';
 import {validateProject,DRAFT_KEY,SAVE_KEY,moveItem} from './project.mjs';
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg",clone=v=>JSON.parse(JSON.stringify(v));
@@ -66,3 +67,5 @@ $("import").onclick=()=>$("file").click();
 $("file").onchange=async()=>{try{const file=$("file").files[0];if(!file)return;if(file.size>100000)throw Error("Tệp dự án quá lớn");project=validateProject(JSON.parse(await file.text()));selected={kind:"pond",i:0};redraw();notify()}catch(e){status(e.message,true)}finally{$("file").value=""}};
 $("reset").onclick=()=>{if(!confirm("Đưa bản nháp về mẫu gốc? Tệp đã xuất không bị ảnh hưởng."))return;project=clone(original);selected={kind:"houses",i:0};redraw();notify()};
 try{const res=await fetch("../worlds/village/project.json");if(!res.ok)throw Error("Không tải được mẫu");original=validateProject(await res.json());project=clone(original);try{const saved=localStorage.getItem(SAVE_KEY);if(saved)project=validateProject(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc",true)}redraw();status("Sẵn sàng · chỉnh sửa rồi cập nhật 3D");}catch(e){status(e.message,true)}
+
+connectExport({getProject:()=>valid(),getLine:()=>{if(selected.kind!=="lines")throw Error("Chọn một lời thoại trên timeline trước khi nghe thử");const l=project.lines[selected.i],c=project.characters.find(c=>c.id===l.speaker);return {voice:c.voice,say:l.say}}});

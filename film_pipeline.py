@@ -74,6 +74,7 @@ def export_srt(manifest,path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project",default=str(DEFAULT))
+    parser.add_argument("--output-dir",type=Path)
     parser.add_argument("--quality",choices=["review","full"],default="review")
     parser.add_argument("--precision",choices=["int8","fp32"],default="int8")
     parser.add_argument("--allow-model-download",action="store_true")
@@ -84,12 +85,13 @@ def main():
             raise RuntimeError(f"Thiếu {cmd}")
     p=canonical_project(args.project)
     w,h,fps,scale=(540,960,15,.5) if args.quality=="review" else (1080,1920,30,1)
-    run_dir=studio.OUT/("film-"+uuid.uuid4().hex[:12])
+    run_dir=args.output_dir.resolve() if args.output_dir else studio.OUT/("film-"+uuid.uuid4().hex[:12])
     run_dir.mkdir(parents=True)
     write_json(run_dir/"project.json",p)
     audio=run_dir/"audio"
     audio.mkdir()
     print("EXPORT_DIR:",run_dir,flush=True)
+    print("LC_STAGE:voice",flush=True)
     rows=voice_lines(p)
     if rows:
         voice_job=run_dir/"voice-job.json"
@@ -106,6 +108,7 @@ def main():
     # Prepare only if missing; the CI prepares once. Render snapshot does not overwrite the sample.
     if not (studio.WEB/"editor/voices.mjs").exists():
         studio.prepare()
+    print("LC_STAGE:scene",flush=True)
     snapshot=studio.WEB/"worlds/village/render-project.json"
     # exclusive creation avoids two simultaneous jobs mixing projects
     with snapshot.open("x",encoding="utf-8") as fh:
@@ -117,6 +120,7 @@ def main():
     film=run_dir/"film.mp4"
     raw=verify_video(film,w,h,fps,p["duration"])
     # Use the pinned upstream NarratedFilm component, including ducking and embedded Vietnamese fonts.
+    print("LC_STAGE:compose",flush=True)
     work=studio.BUILD/"remotion-film"
     shutil.copytree(studio.REM,work,dirs_exist_ok=True,ignore=shutil.ignore_patterns(".git","node_modules"))
     shutil.copy2(film,work/"public/film.mp4")
@@ -126,6 +130,7 @@ def main():
     studio.npm("ci",cwd=work)
     final=run_dir/"lamchoi-film.mp4"
     studio.npm("exec","--","remotion","render","src/lc-entry.tsx","LamChoiFilm",final,"--codec=h264",f"--scale={scale}","--concurrency=2",cwd=work)
+    print("LC_STAGE:verify",flush=True)
     result=verify_video(final,w,h,30,p["duration"])
     # Extract samples of the composed video (caption and scene review).
     for i,t in enumerate((1.5,7.5,13.5)):

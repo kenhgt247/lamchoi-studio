@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'film_pipeline.py'
+      - 'local_studio.py'
+      - 'studio/editor/**'
+      - 'tests/test_local_studio.py'
+      - 'tests/film_ui_browser.py'
       - '.github/workflows/film.yml'
       - 'studio/remotion-entry.tsx'
       - 'tests/film.test.mjs'
@@ -53,10 +57,16 @@ jobs:
         run: |
           python -c "import json;from pathlib import Path;p=json.loads(Path('studio/worlds/village/project.json').read_text(encoding='utf-8'));p['title']='Đường về làng - Film Studio';p['world']['houses'][0]['roof']='#ad6942';Path('build/film-test.json').write_text(json.dumps(p,ensure_ascii=False),encoding='utf-8')"
           python film_pipeline.py --project build/film-test.json --quality "${{ inputs.quality || 'review' }}"
+      - name: Real browser voice preview and MP4 export
+        if: inputs.quality != 'full'
+        run: PYTHONPATH=. python tests/film_ui_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: film-export
-          path: output/film-*/
+          path: |
+            output/film-*/
+            output/studio-jobs/
+            output/film-ui.png
           if-no-files-found: warn
           retention-days: 7
