@@ -1,3 +1,4 @@
+import {validateInteractions} from './interactions.mjs';
 import {validateCinema} from './cinema.mjs';
 import {validateGame} from './game.mjs';
 import {worldById} from './worlds.mjs';
@@ -38,7 +39,8 @@ export function validateProject(input){
  if(lines.some((l,i)=>i&&l.at<=lines[i-1].at))throw Error("Lời thoại phải tăng dần thời gian");
  const actions=validateActions(p.actions??[],characters,p.duration);
  const game=validateGame(p.game??null,characters);
- return {id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines,actions,game,cinema:validateCinema(p.cinema)};
+ const result={id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines,actions,game,cinema:validateCinema(p.cinema)};
+ return {...result,interactions:validateInteractions(p.interactions??null,result)};
 }
 export function readDraft(storage){const raw=storage.getItem(DRAFT_KEY);if(!raw||raw.length>100000)throw Error("Chưa có bản chỉnh sửa hợp lệ");return validateProject(JSON.parse(raw))}
 export function moveItem(p,kind,i,x,z){const v=kind==="pond"?p.world.pond:kind==="characters"?p.characters[i]:p.world[kind][i];v.x=x;v.z=z;if(kind==="characters"&&i===0){p.walk[0].x=x;p.walk[0].z=z;}return p}

@@ -163,13 +163,13 @@ export const createGardener = (H, costume = {}) => {
   function applyJoints(p){
     jointPose=p;
     if(!rigged)return;
-    p.forEach((a,i)=>{knees[i].rotation.x=a.knee;ankles[i].rotation.x=a.ankle;elbows[i].rotation.x=a.elbow;wrists[i].rotation.z=(i===0?-1:1)*a.wrist});
+    p.forEach((a,i)=>{knees[i].rotation.set(a.knee,0,0);ankles[i].rotation.set(a.ankle,0,0);elbows[i].rotation.set(a.elbow,0,0);wrists[i].rotation.set(0,0,(i===0?-1:1)*a.wrist);wrists[i].getObjectByName('grip-'+i).position.z=.07});
   }
   if(rigged)g.userData.rigState=()=>({joints:[0,1].map(i=>({knee:knees[i].rotation.x,ankle:ankles[i].rotation.x,elbow:elbows[i].rotation.x,wrist:wrists[i].rotation.z,hip:legs[i].rotation.x,shoulder:arms[i].rotation.x,grip:wrists[i].children.some(n=>n.name==='grip-'+i)})),bodyY:body.position.y});
   g.userData.stride = (walked, gait) => {
     const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
     body.rotation.set(0,0,0);body.position.z=0;
-    for(const a of arms)a.rotation.z=0;
+    for(const a of arms){a.rotation.z=0;if(rigged)a.rotation.y=0;}
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;              // + forward = the foot toward +z
     arms[0].rotation.x = l0 * 0.7; arms[1].rotation.x = l1 * 0.7 * 0.3;   // opposite the leg on its side; the can arm swings less
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
@@ -207,6 +207,39 @@ export const createGardener = (H, costume = {}) => {
     if(rigged){applyJoints(clipJoints(a,jointPose));if(a.type==='sit')body.position.y=-.43*w;}
     return {bodyY:body.position.y,bodyPitch:body.rotation.x,leftArmZ:arms[0].rotation.z,leftArmX:arms[0].rotation.x,rightArmX:arms[1].rotation.x,leftLegX:legs[0].rotation.x};
   };
+  if(rigged){
+    const T=H.THREE,down=new T.Vector3(0,-1,0),V=()=>new T.Vector3();
+    g.userData.grip=(side)=>{const i=side==='left'?0:1;return wrists[i].getObjectByName('grip-'+i)};
+    // Two-link geometric solve in torso coordinates, with outward elbow pole.
+    g.userData.reach=(side,target,weight)=>{
+      const i=side==='left'?0:1,sh=arms[i],el=elbows[i],wr=wrists[i],gr=g.userData.grip(side);
+      body.updateWorldMatrix(true,false);
+      const start=sh.position.clone(),delta=body.worldToLocal(target.clone()).sub(start);
+      const L=.36,M=.43,d=Math.max(.075,Math.min(L+M-.0001,delta.length())),dir=delta.lengthSq()>1e-8?delta.normalize():down.clone();
+      const pole=new T.Vector3(i===0?-.45:.45,-1,.15);pole.addScaledVector(dir,-pole.dot(dir));
+      if(pole.lengthSq()<1e-6)pole.set(0,0,1).addScaledVector(dir,-dir.z);
+      pole.normalize();
+      const along=(L*L+d*d-M*M)/(2*d),bend=Math.sqrt(Math.max(0,L*L-along*along));
+      const upper=dir.clone().multiplyScalar(along).addScaledVector(pole,bend);
+      const lower=dir.clone().multiplyScalar(d).sub(upper);
+      const qs=new T.Quaternion().setFromUnitVectors(down,upper.normalize());
+      const qe=new T.Quaternion().setFromUnitVectors(down,lower.normalize().applyQuaternion(qs.clone().invert()));
+      sh.quaternion.slerp(qs,weight);el.quaternion.slerp(qe,weight);wr.quaternion.slerp(new T.Quaternion(),weight);
+      gr.position.z=.07*(1-weight);g.updateWorldMatrix(true,true);
+      return gr.getWorldPosition(V()).distanceTo(target);
+    };
+    g.userData.seat=(height,weight)=>{
+      body.position.y+=(height-.95-body.position.y)*weight;
+      body.rotation.x*=1-weight;body.rotation.z*=1-weight;
+      for(let i=0;i<2;i++){
+        legs[i].rotation.x+=( -Math.PI/2-legs[i].rotation.x)*weight;
+        knees[i].rotation.x+=(Math.PI/2-knees[i].rotation.x)*weight;
+        ankles[i].rotation.x*=1-weight;
+        arms[i].rotation.x+=(-.35-arms[i].rotation.x)*weight;
+        elbows[i].rotation.x+=(-.5-elbows[i].rotation.x)*weight;
+      }
+    };
+  }
   if(costume.natural){
     const head=new H.THREE.Group();head.position.set(0,2.22,0);body.add(head);
     for(const n of [...body.children])if(['face','head side','hat','hat side','face-detail'].includes(n.name)){
