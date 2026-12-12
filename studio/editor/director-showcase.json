@@ -1,0 +1,390 @@
+{
+  "id": "village",
+  "title": "Món quà nhỏ — Director Studio",
+  "duration": 20,
+  "fps": 30,
+  "seed": 196,
+  "world": {
+    "ground": "#c5ca98",
+    "path": "#e6cba0",
+    "water": "#65a59c",
+    "rice": "#b6a342",
+    "ink": "#403324",
+    "bounds": {
+      "x0": -44,
+      "x1": 44,
+      "z0": -40,
+      "z1": 36
+    },
+    "pond": {
+      "x": -13,
+      "z": -4,
+      "rx": 8,
+      "rz": 6
+    },
+    "fields": [
+      {
+        "x": 12,
+        "z": 3,
+        "w": 12,
+        "d": 12
+      },
+      {
+        "x": 14,
+        "z": -13,
+        "w": 15,
+        "d": 10
+      },
+      {
+        "x": -13,
+        "z": -20,
+        "w": 15,
+        "d": 10
+      }
+    ],
+    "houses": [
+      {
+        "x": -7,
+        "z": -15,
+        "w": 5.6,
+        "d": 4.2,
+        "wallH": 3.3,
+        "roofH": 2.1,
+        "roof": "#a64f37",
+        "yaw": 0.12
+      },
+      {
+        "x": 4,
+        "z": -18,
+        "w": 6,
+        "d": 4.2,
+        "wallH": 3.6,
+        "roofH": 2.4,
+        "roof": "#b65e43",
+        "yaw": -0.12
+      },
+      {
+        "x": 9,
+        "z": -25,
+        "w": 5,
+        "d": 3.6,
+        "wallH": 3.1,
+        "roofH": 2,
+        "roof": "#914934",
+        "yaw": 0.2
+      }
+    ],
+    "props": [
+      {
+        "id": "table",
+        "type": "table",
+        "x": -0.65,
+        "z": 0.75,
+        "scale": 1.15,
+        "yaw": 0,
+        "color": "#9f7551"
+      },
+      {
+        "id": "bench",
+        "type": "bench",
+        "x": 0.85,
+        "z": -0.6,
+        "scale": 0.77,
+        "yaw": 0,
+        "color": "#9f7044"
+      },
+      {
+        "id": "flower",
+        "type": "flower",
+        "x": 3,
+        "z": -2,
+        "scale": 1.2,
+        "yaw": 0,
+        "color": "#d98b83"
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "an",
+      "name": "An",
+      "x": -0.85,
+      "z": 0,
+      "jacket": "#e5dccc",
+      "hat": "#d9b06b",
+      "trousers": "#40536b",
+      "scale": 1.15,
+      "voice": "Hải Đăng",
+      "model": "student"
+    },
+    {
+      "id": "ba",
+      "name": "Bà",
+      "x": 0.85,
+      "z": 0,
+      "jacket": "#a56a65",
+      "hat": "#c5a16c",
+      "trousers": "#53443e",
+      "scale": 1.15,
+      "voice": "Ngọc Linh",
+      "model": "elder"
+    }
+  ],
+  "shots": [
+    {
+      "at": 0,
+      "target": [
+        0,
+        1.5,
+        0
+      ],
+      "dist": 25,
+      "azim": 8,
+      "pitch": 28
+    },
+    {
+      "at": 4,
+      "target": [
+        -0.6,
+        1.7,
+        0.15
+      ],
+      "dist": 13,
+      "azim": 8,
+      "pitch": 20
+    },
+    {
+      "at": 8,
+      "target": [
+        0,
+        1.8,
+        0
+      ],
+      "dist": 12,
+      "azim": 0,
+      "pitch": 18
+    },
+    {
+      "at": 12,
+      "target": [
+        0.5,
+        1.5,
+        0
+      ],
+      "dist": 13,
+      "azim": 6,
+      "pitch": 19
+    },
+    {
+      "at": 16,
+      "target": [
+        0.8,
+        1.2,
+        -0.4
+      ],
+      "dist": 14,
+      "azim": 10,
+      "pitch": 23
+    },
+    {
+      "at": 20,
+      "target": [
+        0,
+        1.5,
+        -1
+      ],
+      "dist": 27,
+      "azim": 0,
+      "pitch": 30
+    }
+  ],
+  "walk": [
+    {
+      "at": 0,
+      "x": -0.85,
+      "z": 0
+    },
+    {
+      "at": 20,
+      "x": -0.85,
+      "z": 0
+    }
+  ],
+  "lines": [
+    {
+      "id": "one",
+      "at": 2.1,
+      "speaker": "an",
+      "gesture": "calm",
+      "show": "Cháu có cuốn sách mới.",
+      "say": "Cháu có cuốn sách mới."
+    },
+    {
+      "id": "two",
+      "at": 7.2,
+      "speaker": "an",
+      "gesture": "calm",
+      "show": "Cháu tặng bà này!",
+      "say": "Cháu tặng bà này!"
+    },
+    {
+      "id": "three",
+      "at": 11.5,
+      "speaker": "ba",
+      "gesture": "calm",
+      "show": "Cảm ơn cháu nhé!",
+      "say": "Cảm ơn cháu nhé!"
+    }
+  ],
+  "actions": [
+    {
+      "id": "a-idle",
+      "actor": "an",
+      "type": "wave",
+      "at": 0,
+      "length": 0.8,
+      "yaw": 0
+    },
+    {
+      "id": "b-idle",
+      "actor": "ba",
+      "type": "wave",
+      "at": 0,
+      "length": 0.8,
+      "yaw": 0
+    }
+  ],
+  "cinema": {
+    "lighting": "overcast",
+    "lens": "portrait",
+    "motion": "rigged"
+  },
+  "interactions": {
+    "items": [
+      {
+        "id": "gift",
+        "name": "Cuốn sách",
+        "kind": "book",
+        "x": -0.3,
+        "y": 1.74,
+        "z": 0.43
+      }
+    ],
+    "events": [
+      {
+        "id": "pick",
+        "type": "pickup",
+        "item": "gift",
+        "actor": "an",
+        "side": "right",
+        "at": 3,
+        "length": 2,
+        "x": -0.3,
+        "y": 1.74,
+        "z": 0.43
+      },
+      {
+        "id": "give",
+        "type": "give",
+        "item": "gift",
+        "actor": "an",
+        "side": "right",
+        "to": "ba",
+        "toSide": "left",
+        "at": 7,
+        "length": 2,
+        "x": 0,
+        "y": 1.85,
+        "z": 0.25
+      },
+      {
+        "id": "drop",
+        "type": "drop",
+        "item": "gift",
+        "actor": "ba",
+        "side": "left",
+        "at": 11,
+        "length": 2,
+        "x": 0.32,
+        "y": 1.74,
+        "z": 0.43
+      }
+    ],
+    "seats": [
+      {
+        "id": "rest",
+        "actor": "ba",
+        "bench": "bench",
+        "at": 14,
+        "length": 4
+      }
+    ]
+  },
+  "director": {
+    "style": "story",
+    "pace": "quick",
+    "reactions": true
+  },
+  "emotions": [
+    {
+      "id": "an-happy",
+      "actor": "an",
+      "at": 0,
+      "emotion": "happy",
+      "intensity": 0.7,
+      "gaze": 0.4
+    },
+    {
+      "id": "an-end",
+      "actor": "an",
+      "at": 15,
+      "emotion": "happy",
+      "intensity": 1,
+      "gaze": 0.4
+    },
+    {
+      "id": "ba-surprise",
+      "actor": "ba",
+      "at": 7,
+      "emotion": "surprise",
+      "intensity": 0.8,
+      "gaze": -0.5
+    },
+    {
+      "id": "ba-happy",
+      "actor": "ba",
+      "at": 10,
+      "emotion": "happy",
+      "intensity": 1,
+      "gaze": -0.5
+    }
+  ],
+  "sound": {
+    "music": 0.5,
+    "ambience": {
+      "kind": "birds",
+      "gain": 0.65
+    },
+    "voices": {
+      "one": {
+        "rate": 1.05,
+        "pitch": 0.5,
+        "gain": 1.05
+      },
+      "three": {
+        "rate": 0.95,
+        "pitch": -0.5,
+        "gain": 1.05
+      }
+    },
+    "effects": [
+      {
+        "id": "gift-bell",
+        "kind": "chime",
+        "at": 8,
+        "length": 1,
+        "gain": 0.45
+      }
+    ]
+  }
+}

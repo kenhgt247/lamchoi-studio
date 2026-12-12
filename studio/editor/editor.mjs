@@ -1,4 +1,5 @@
 import {SCRIPT_HANDOFF} from './script.mjs';
+import {connectDirector} from './director-ui.mjs';
 import {connectSound} from './sound-ui.mjs';
 import {connectEmotions} from './emotion-ui.mjs';
 import {connectInteractions} from './interaction-ui.mjs';
@@ -118,6 +119,7 @@ $("file").onchange=async()=>{try{const file=$("file").files[0];if(!file)return;i
 $("reset").onclick=()=>{if(!confirm("Đưa bản nháp về mẫu gốc? Tệp đã xuất không bị ảnh hưởng."))return;project=clone(original);selected={kind:"houses",i:0};redraw();notify()};
 try{const res=await fetch("../worlds/village/project.json");if(!res.ok)throw Error("Không tải được mẫu");original=validateProject(await res.json());project=clone(original);try{const saved=localStorage.getItem(SAVE_KEY);if(saved)project=validateProject(JSON.parse(saved))}catch(e){status("Bản lưu không hợp lệ; dùng mẫu gốc",true)}const handoff=sessionStorage.getItem(SCRIPT_HANDOFF);if(handoff){sessionStorage.removeItem(SCRIPT_HANDOFF);try{const h=JSON.parse(handoff);if(h.kind==="game")project=validateProject(h.project)}catch(e){status(e.message,true)}}redraw();status("Sẵn sàng · chỉnh sửa rồi cập nhật 3D");}catch(e){status(e.message,true)}
 
+connectDirector({getProject:()=>valid(),commit:director=>{project=validateProject({...project,director});redraw();notify()},status});
 connectSound({getProject:()=>valid(),commit:sound=>{project=validateProject({...project,sound});redraw();notify()},status});
 connectEmotions({getProject:()=>valid(),commit:emotions=>{const cinema={...project.cinema,motion:emotions.length&&project.cinema.motion==='classic'?'natural':project.cinema.motion};project=validateProject({...project,cinema,emotions});redraw();notify()},status});
 connectInteractions({getProject:()=>valid(),commit:interactions=>{project=validateProject({...project,interactions});redraw();notify()},status});

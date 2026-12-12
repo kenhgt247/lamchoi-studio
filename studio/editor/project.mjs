@@ -1,3 +1,4 @@
+import {validateDirector} from './director.mjs';
 import {validateSound} from './sound-design.mjs';
 import {validateEmotions} from './emotions.mjs';
 import {validateInteractions} from './interactions.mjs';
@@ -44,7 +45,7 @@ export function validateProject(input){
  const result={id:"village",title:str(p.title,80,"Tên dự án"),duration:20,fps:30,seed:num(p.seed,0,2147483647,"Seed"),world,characters,shots,walk,lines,actions,game,cinema:validateCinema(p.cinema)};
  const emotions=validateEmotions(p.emotions,characters);
  if(emotions.length&&result.cinema.motion==='classic')throw Error('Cảm xúc cần chế độ chuyển động Tự nhiên hoặc Khớp nâng cao');
- return {...result,interactions:validateInteractions(p.interactions??null,result),emotions,sound:validateSound(p.sound,lines)};
+ return {...result,interactions:validateInteractions(p.interactions??null,result),emotions,sound:validateSound(p.sound,lines),director:validateDirector(p.director)};
 }
 export function readDraft(storage){const raw=storage.getItem(DRAFT_KEY);if(!raw||raw.length>100000)throw Error("Chưa có bản chỉnh sửa hợp lệ");return validateProject(JSON.parse(raw))}
 export function moveItem(p,kind,i,x,z){const v=kind==="pond"?p.world.pond:kind==="characters"?p.characters[i]:p.world[kind][i];v.x=x;v.z=z;if(kind==="characters"&&i===0){p.walk[0].x=x;p.walk[0].z=z;}return p}
