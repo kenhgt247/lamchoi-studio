@@ -1,0 +1,67 @@
+name: Blender Cinema Engine
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cinema/**'
+      - '.github/workflows/cinema-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cinema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - name: Install Blender CPU and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+      - name: Syntax and manifest checks
+        run: |
+          python3 -m py_compile cinema/reading_room.py
+          python3 -m json.tool cinema/ASSETS.json >/dev/null
+          test "$(find cinema/skills -name SKILL.md | wc -l)" -eq 10
+      - name: Render representative portrait still
+        run: blender -b --python-exit-code 1 --python cinema/reading_room.py -- --output output/cinema-still --mode still --samples 32
+      - name: Verify still dimensions
+        run: |
+          test -s output/cinema-still/reading-room.blend
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 output/cinema-still/reading-room.png)" = "720,1280"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinema-still
+          path: output/cinema-still/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Render short CPU animation
+        run: blender -b --python-exit-code 1 --python cinema/reading_room.py -- --output output/cinema-clip --mode clip --samples 8
+      - name: Encode mobile preview and verify decode
+        run: |
+          test "$(find output/cinema-clip -name 'frame-*.png' | wc -l)" -eq 36
+          ffmpeg -v error -framerate 12 -i output/cinema-clip/frame-%04d.png -c:v libx264 -profile:v baseline -level 3.1 -pix_fmt yuv420p -r 24 -crf 23 -movflags +faststart -y output/cinema-preview.mp4
+          ffmpeg -v error -xerror -i output/cinema-preview.mp4 -f null -
+          ffprobe -v error -show_streams -show_format -of json output/cinema-preview.mp4 > output/cinema-video-report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path('output/cinema-video-report.json').read_text())
+          v=p['streams'][0]
+          assert v['codec_name']=='h264' and (v['width'],v['height'])==(360,640)
+          assert abs(float(p['format']['duration'])-3)<.1
+          assert int(v['nb_frames'])==72
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinema-preview-mp4
+          path: |
+            output/cinema-preview.mp4
+            output/cinema-video-report.json
+            output/cinema-clip/scene-report.json
+          if-no-files-found: error
+          retention-days: 7

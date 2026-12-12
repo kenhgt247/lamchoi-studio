@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "reading-room",
+      "source": "cinema/reading_room.py",
+      "origin": "original procedural geometry and materials",
+      "external": false
+    },
+    {
+      "id": "grandmother-child",
+      "source": "cinema/reading_room.py",
+      "origin": "original procedural stylized forms",
+      "external": false
+    }
+  ],
+  "externalAssets": []
+}
