@@ -11,7 +11,7 @@ export function validateMovie(m){
   if(!["cut","fade"].includes(s.transition))throw Error("Kiểu chuyển cảnh không hợp lệ");
   const project=validateProject(s.project);
   for(const c of project.characters){
-   const appearance=JSON.stringify([c.name,c.voice,c.model,c.jacket,c.hat,c.trousers,c.scale]);
+   const appearance=JSON.stringify([c.name,c.voice,c.model,c.jacket,c.hat,c.trousers,c.scale,c.appearance]);
    if(cast.has(c.id)&&cast.get(c.id)!==appearance)throw Error("Nhân vật "+c.name+" không nhất quán về tên, giọng hoặc trang phục giữa các cảnh");
    cast.set(c.id,appearance);
   }

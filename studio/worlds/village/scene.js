@@ -6,10 +6,13 @@ import {createLife} from 'papercraft/lib/paper-life.js';
 import {polarCameraPos} from 'papercraft/lib/paper-motion.js';
 import {renderScoreOffline} from 'papercraft/lib/paper-music.js';
 import {createHarness} from './harness.js';
+import {createVolumeCharacter} from './character-volume.js';
+import {buildReadingRoom} from './reading-room.js';
 import {createGardener} from './character.js';
 import {propPiece} from './asset-pieces.js';
 import {propById} from '../../editor/assets.mjs';
 import {rice,lotus,bamboo,villageSign} from './pieces.js';
+import {defaultAppearance} from '../../editor/styles.mjs';
 import {planDirector,directorCamera} from '../../editor/director.mjs';
 import {sample} from './timeline.js';
 import {emotionAt} from '../../editor/emotions.mjs';
@@ -26,14 +29,15 @@ const directorPlan=film?planDirector(project):[];let directorState=null;
 const speechTracks=film?(Q.has('export')?validateSpeech(payload.speech,project):previewSpeech(project)):[];
 const animationState={},actionState={};
 const scriptedActors=new Set(project.actions.map(a=>a.actor));
-const look=lightingById.get(project.cinema.lighting),lens=lensById.get(project.cinema.lens),rigged=film&&project.cinema.motion==='rigged',natural=film&&project.cinema.motion!=='classic';
+const look=lightingById.get(project.cinema.lighting),lens=lensById.get(project.cinema.lens),rigged=(film&&project.cinema.motion==='rigged')||project.visualStyle==='cinematic',natural=film&&project.cinema.motion!=='classic';
 const H=createHarness({ground:W.ground,bounds:W.bounds,view:{pitch:48,dist:54,target:[0,1.5,0],fov:lens.fov},subject:[0,0],focus:[0,1.7,0],play:!film,walkArea:{x0:-22,x1:22,z0:-25,z1:17},camBox:{x0:-3,x1:3,z0:-8,z1:3},light:look.light,lens:{focusBand:lens.focusBand,maxBlur:lens.maxBlur,haze:look.haze,hazeAmount:look.hazeAmount},roam:film});
 const r=P.rng(project.seed), pond=W.pond, inPond=(x,z)=>((x-pond.x)/pond.rx)**2+((z-pond.z)/pond.rz)**2<1.06;
 const pathX=z=>1.25*Math.sin(z*.13);
 const oval=(x,z,rx,rz)=>Array.from({length:48},(_,i)=>{let a=i*Math.PI/24;return[x+Math.cos(a)*rx,z+Math.sin(a)*rz]});
 const worldObjects=[];
 const place=(piece,x,z,o={})=>H.popup(...piece,{x,z,...o});
-if(W.theme==='village'){
+if(W.theme==='reading'){worldObjects.push(...buildReadingRoom(H,project));}
+else if(W.theme==='village'){
 H.printGround(({g,ppu,X,Z,rnd,washes,torn,band})=>{
  washes(['#9eae76','#d1d3a4','#b8c58d']);
  for(const f of W.fields){
@@ -76,12 +80,12 @@ for(const p of W.props){
  const placed=place(cached.piece,p.x,p.z,{scale:p.scale,yaw:p.yaw,cross:spec.cross,solid:spec.solid*p.scale,sway:p.type==='banana'||p.type==='flower'?.18:0,materials:cached.materials});
  placedProps.push({id:p.id,type:p.type,placed});
 }
-const chars=project.characters.map(c=>{const doll=createGardener(H,{...c,animatedFace:film,natural,rigged,acting:film&&project.emotions.some(e=>e.actor===c.id)});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
+const chars=project.characters.map(c=>{const appearance=c.appearance??(project.visualStyle==='cozy'?defaultAppearance(c.model):null);const factory=project.visualStyle==='cinematic'?createVolumeCharacter:createGardener;const doll=factory(H,{...c,appearance,visualStyle:project.visualStyle,animatedFace:film,natural,rigged,acting:film&&project.emotions.some(e=>e.actor===c.id)});return {c,doll,h:H.popup(null,null,{node:doll,height:3.1,x:c.x,z:c.z,scale:c.scale,sway:.15})};});
 const interaction=film&&project.interactions?createInteractionEngine(H,project.interactions,chars,placedProps):null;
 const [an,ba]=chars;ba.h.group.rotation.y=-.4;
 if(!film)H.setHero(an.h,{stride:an.doll.userData.stride});
 const life=createLife({scene:H.scene,camera:H.camera,heroHeight:H.heroHeight,seed:77});
-life.flock({size:4,height:3.8,colors:['#f6e9ce','#e9e3ce']});if(W.theme==='village'||W.theme==='forest')life.flyers({count:5,colors:['#e9cb78','#f0d7b5'],anchors:[[pond.x,pond.z]],roam:1.8});life.reset(H.target);
+if(W.theme!=='reading')life.flock({size:4,height:3.8,colors:['#f6e9ce','#e9e3ce']});if(W.theme==='village'||W.theme==='forest')life.flyers({count:5,colors:['#e9cb78','#f0d7b5'],anchors:[[pond.x,pond.z]],roam:1.8});life.reset(H.target);
 H.onRestart(()=>life.reset(H.target));
 H.onStep((t,dt)=>life.update(dt,H.target));
 const hud=document.getElementById('hud'), message=document.getElementById('message'),talk=document.getElementById('talk');let greeted=false;
@@ -122,4 +126,4 @@ if(film){
  H.setMusicRenderer((seconds,sampleRate,from)=>renderScoreOffline({bpm:78,bars:[{chord:[48,55,60],melody:[[0,72],[1,74],[2,76],[3,79]]},{chord:[45,52,60],melody:[[0,76],[2,72],[3,69]]},{chord:[53,57,60],melody:[[0,72],[1,69],[2,67]]},{chord:[43,55,62],melody:[[0,74],[2,72]]}],gain:.7},seconds,{sampleRate,from}));
 }else H.onStep(()=>{if(capture||quest)return;if(!greeted){const near=nearby();message.textContent=near?'Đã gặp bà! Nhấn E để chào.':'WASD / mũi tên · Đi theo đường làng để gặp bà';talk.hidden=!near;}});
 H.start();
-window.__lamchoi={project,get director(){return {plan:directorPlan,shot:directorState}},get interactions(){return interaction?.state??null},get cinema(){return {...project.cinema,fov:H.camera.fov,aspect:H.camera.aspect,frameFov:H.frame.fovY,frameMagnification:H.frame.mag}},get quest(){return quest?{...quest.snapshot(),player:quest.player}:null},get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};
+window.__lamchoi={project,get style(){return {id:project.visualStyle,models:chars.map(({c,doll})=>({id:c.id,appearance:c.appearance,solidMeshes:(()=>{let n=0;doll.traverse(m=>{if(m.isMesh&&m.name.startsWith('volume-'))n++});return n})()}))}},get director(){return {plan:directorPlan,shot:directorState}},get interactions(){return interaction?.state??null},get cinema(){return {...project.cinema,fov:H.camera.fov,aspect:H.camera.aspect,frameFov:H.frame.fovY,frameMagnification:H.frame.mag}},get quest(){return quest?{...quest.snapshot(),player:quest.player}:null},get environment(){return {theme:W.theme,objects:worldObjects.length,meshCount:worldObjects.reduce((n,o)=>{o.group.traverse(m=>{if(m.isMesh)n++});return n},0)}},mode:film?'film':'game',get greeted(){return greeted;},greet,characters:chars.map(x=>x.c.id),get assets(){return {props:placedProps.map(p=>({id:p.id,type:p.type,meshCount:(()=>{let n=0;p.placed.group.traverse(o=>{if(o.isMesh)n++});return n})()})),models:chars.map(x=>({id:x.c.id,model:x.doll.userData.model}))}},get animation(){return JSON.parse(JSON.stringify(animationState))},get actions(){return JSON.parse(JSON.stringify(actionState))},speechSource:Q.has('export')?'wav':'estimated'};

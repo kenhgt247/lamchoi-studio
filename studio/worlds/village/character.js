@@ -4,7 +4,7 @@ import {gaitJoints,clipJoints,speechJoints,soleY} from './rig.mjs';
 import {makeCard} from 'papercraft/lib/paperkit-3d.js';
 const D=P2.draw2;
 export const createGardener = (H, costume = {}) => {
-  const g = new H.THREE.Group(), body = new H.THREE.Group(); g.add(body);
+  const g = new H.THREE.Group(), body = new H.THREE.Group(); body.name='torso-rig';g.add(body);
   const PROFILE = -Math.PI / 2;                                       // a profile card: its +x points forward (+z)
   const T = 0.05, GAP = 0.03, SIDE = 0.01;                            // card thickness; air between layers; beside each other
   const card = ([pts, paint], seed, { x = 0, y = 0, z = 0, ry = 0, parent = body, back = 'mirror', name = '', cut = null } = {}) => {
@@ -20,7 +20,8 @@ export const createGardener = (H, costume = {}) => {
     return out;
   }, pts);
   const plain = (c) => (P) => { P.gradient(P2.shade(c, 0.08), P2.shade(c, -0.1), 0.5); P.felt(); P.innerShade(P2.shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
-  const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = '#edc49e', hair = costume.model==='elder'?'#beb9ae':'#392b23';
+  const appearance=costume.appearance??null;
+  const jacket = costume.jacket || '#2f6f8a', jacketSide = P2.shade(jacket,-0.12), collar = '#efe2c4', hat = costume.hat || '#d9a33a', trousers = costume.trousers || '#3c5a3a', skin = appearance?.skin??'#edc49e', hair = appearance?.hairColor??(costume.model==='elder'?'#beb9ae':'#392b23');
   const model=costume.model||'gardener',rigged=costume.rigged===true;
   const knees=[],ankles=[],elbows=[],wrists=[];
   let jointPose=gaitJoints(0,0);
@@ -37,6 +38,8 @@ export const createGardener = (H, costume = {}) => {
     gg.fillStyle = ink(P2.shade(jacket,-.22), 'print'); D.rect(gg, -0.3, 0.18, 0.2, 0.2, 0.04); D.rect(gg, -0.38, 0.62, 0.76, 0.04);
     if(model==='worker'){gg.fillStyle=ink('#f2d46e','print');D.rect(gg,-.37,.65,.74,.10);D.rect(gg,-.37,.40,.74,.10);}
     if(model==='student'){gg.fillStyle=ink('#a45143','print');D.poly(gg,[[-.09,1.14],[.09,1.14],[.04,.86],[0,.82],[-.04,.86]]);}
+    if(appearance?.clothes==='stripe'){gg.fillStyle=ink(P2.shade(jacket,-.18),'print');for(let y=.1;y<1;y+=.19)D.rect(gg,-.32,y,.64,.055);}
+    if(appearance?.clothes==='vest'){gg.fillStyle=ink(P2.shade(jacket,-.25));D.poly(gg,[[-.36,.06],[-.06,.06],[-.10,1.04],[-.28,1.18],[-.36,.9]]);D.poly(gg,[[.36,.06],[.06,.06],[.10,1.04],[.28,1.18],[.36,.9]]);}
     gg.fillStyle = ink('#e8c25a', 'print'); D.ell(gg, 0.04, 0.95, 0.035, 0.035); D.ell(gg, 0.04, 0.75, 0.035, 0.035); D.ell(gg, 0.04, 0.45, 0.035, 0.035);
   }, { w: 0.85, h: 1.3, name: 'jacket' });
   const jacketY = 0.78, jx = ext(jacketFront), jacketTop = jacketY + jx.y1;
@@ -75,8 +78,10 @@ export const createGardener = (H, costume = {}) => {
   // between the collar and the hat's brim so it shares the centre plane with neither the jacket's side nor the hat's
   const animated=costume.animatedFace===true;
   const face = P2.drawnPiece((gg, ink) => {
-    gg.fillStyle = ink(skin); D.ell(gg, 0, 0.38, 0.36, 0.38);
+    gg.fillStyle = ink(skin); if(appearance?.face==='square')D.rect(gg,-.32,.04,.64,.68,.19);else D.ell(gg,0,.38,appearance?.face==='oval'?.31:.36,.38);
     gg.fillStyle = ink(hair, 'print'); D.rect(gg, -0.3, 0.5, 0.6, 0.12, 0.06);
+    if(appearance?.hair==='swept')D.poly(gg,[[-.3,.62],[.32,.63],[.23,.41],[-.02,.52]]);
+    if(['bob','long'].includes(appearance?.hair)){D.rect(gg,-.34,.12,.12,.49,.05);D.rect(gg,.22,.12,.12,.49,.05);}
     if(!animated){gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.12, 0.35, 0.04, 0.05); D.ell(gg, 0.12, 0.35, 0.04, 0.05);}
     if(model==='elder'){gg.fillStyle=ink('#9b755c','print');for(const x of [-.23,.17])D.rect(gg,x,.43,.065,.012);D.rect(gg,-.04,.47,.08,.012);}
     gg.fillStyle = ink('#c9845a', 'print'); for (const fx of [-0.2, -0.16, 0.16, 0.2]) D.ell(gg, fx, 0.25, 0.015, 0.015);
@@ -95,6 +100,7 @@ export const createGardener = (H, costume = {}) => {
     cut: band(headSide[0], jacketTop + GAP - headY, hatY - GAP - headY) });
   // the knitted bobble hat: a frontal crown in front of the face, a profile crown behind it, a pompom on both
   const hatPiece = (c) => P2.drawnPiece((gg, ink) => {
+    if(appearance){gg.fillStyle=ink(hair);D.ell(gg,0,.16,.34,.23);if(appearance.hair==='bun')D.ell(gg,.05,.39,.15,.15);if(appearance.hair==='swept')D.poly(gg,[[-.32,.19],[.32,.22],[.25,0],[-.06,.13]]);if(['bob','long'].includes(appearance.hair)){const h=appearance.hair==='long'?.42:.23;D.rect(gg,-.35,-h,.13,h+.24,.055);D.rect(gg,.22,-h,.13,h+.24,.055)}return;}
     if(model==='farmer'){gg.fillStyle=ink(c);D.poly(gg,[[-.63,.02],[0,.45],[.63,.02]]);gg.fillStyle=ink(P2.shade(c,-.25),'print');for(let j=1;j<=4;j++){const y=j*.07;D.rect(gg,-.60*(1-y/.45),y,1.20*(1-y/.45),.018)}return;}
     if(model==='worker'){gg.fillStyle=ink(c);D.rect(gg,-.37,.06,.74,.36,.18);D.rect(gg,-.46,0,.92,.10,.04);gg.fillStyle=ink(P2.shade(c,-.19),'print');D.rect(gg,-.05,.12,.10,.28,.02);return;}
     if(model==='student'||model==='elder'){gg.fillStyle=ink(hair);D.ell(gg,0,.17,.34,.23);gg.fillStyle=ink(P2.shade(hair,.16),'print');D.ell(gg,-.14,.22,.14,.055);return;}
@@ -102,7 +108,7 @@ export const createGardener = (H, costume = {}) => {
     gg.fillStyle = ink(P2.shade(c, -0.22)); D.rect(gg, -0.35, 0, 0.7, 0.1, 0.04);
     gg.fillStyle = ink('#c8452d', 'print'); D.rect(gg, -0.34, 0.18, 0.68, 0.05);
     gg.fillStyle = ink('#f3e6c8'); D.ell(gg, 0, 0.42, 0.13, 0.12);
-  }, { w: model==='farmer'?1.35:model==='worker'?1:.75, h: 0.6, name: 'hat' });
+  }, { w: model==='farmer'?1.35:model==='worker'?1:.80, h: appearance?1.1:0.6, name: 'hat' });
   card(hatPiece(hat), 306, { y: hatY, z: Z.hat, name: 'hat' });
   const hatSide = hatPiece(P2.shade(hat, -0.06));
   card(hatSide, 307, { y: hatY, z: behind(hatSide, Z.face), ry: PROFILE, name: 'hat side' });
@@ -149,9 +155,9 @@ export const createGardener = (H, costume = {}) => {
     const bag=P2.drawnPiece((gg,ink)=>{gg.fillStyle=ink('#45667d');D.rect(gg,-.29,0,.58,.8,.10);gg.fillStyle=ink('#76909c','print');D.rect(gg,-.22,.12,.44,.28,.05);D.rect(gg,-.20,.64,.40,.05);},{w:.64,h:.85,name:'school bag'});
     card(bag,370,{y:1.03,z:jacketBack-GAP-T/2,name:'school bag'});
   }
-  if(model==='elder'){
+  if(appearance?appearance.accessory!=='none':model==='elder'){
     // Transparent ink on the face, not an extra thick card: draw two narrow ring meshes.
-    const rim=new H.THREE.MeshBasicMaterial({color:'#51483c'});for(const x of [-.12,.12]){const m=new H.THREE.Mesh(new H.THREE.RingGeometry(.067,.080,24),rim);m.position.set(x,2.23,Z.face+T/2+.004);m.name='face-detail';body.add(m)}
+    const rim=new H.THREE.MeshBasicMaterial({color:'#51483c'});for(const x of [-.12,.12]){const m=new H.THREE.Mesh(new H.THREE.RingGeometry(.067,.080,appearance?.accessory==='square'?4:24),rim);m.position.set(x,2.23,Z.face+T/2+.004);m.name='face-detail';body.add(m)}
     const bridge=new H.THREE.Mesh(new H.THREE.PlaneGeometry(.075,.015),rim);bridge.position.set(0,2.23,Z.face+T/2+.004);bridge.name='face-detail';body.add(bridge);
   }
   g.userData.model=model;
@@ -202,7 +208,7 @@ export const createGardener = (H, costume = {}) => {
       const jaw=Math.max(open,e.jaw*.85),speaking=Math.min(1,open*2.8);
       for(let i=0;i<2;i++){
         const x=i===0?-.12:.12;
-        whites[i].scale.y=.065*openness;eyes[i].scale.set(.038,.048*openness,1);eyes[i].position.x=x+e.gaze*.020;
+        const eyeSize=appearance?.eyes??1;whites[i].scale.set(.067*eyeSize,.065*openness*eyeSize,1);eyes[i].scale.set(.038*eyeSize,.048*openness*eyeSize,1);eyes[i].position.x=x+e.gaze*.020;
         brows[i].position.y=faceOrigin.browY+e.brow;brows[i].rotation.z=(i===0?-1:1)*e.browTilt;
       }
       mouth.scale.set(.060+.018*open-.012*e.jaw,.012+.055*jaw,1);
@@ -216,7 +222,7 @@ export const createGardener = (H, costume = {}) => {
     g.userData.animateFace=(speech,blink)=>{
       const open=Math.max(0,Math.min(1,speech.mouth));
       mouth.scale.set(.07+.018*open,.015+.05*open,1);
-      for(const eye of eyes)eye.scale.y=.05*(1-.89*blink);
+      for(const eye of eyes){eye.scale.x=.04*(appearance?.eyes??1);eye.scale.y=.05*(1-.89*blink)*(appearance?.eyes??1);}
       // Outward rotation keeps the free arm away from the jacket.
       const w=speech.weight,t=speech.elapsed;
       arms[0].rotation.z=speech.gesture==='wave'?-(.3+.18*Math.sin(t*9))*w:speech.gesture==='talk'?-(.13+.15*open)*w:speech.gesture==='calm'?-.06*w:0;
@@ -270,11 +276,12 @@ export const createGardener = (H, costume = {}) => {
       }
     };
   }
-  if(costume.natural){
-    const head=new H.THREE.Group();head.position.set(0,2.22,0);body.add(head);
+  if(costume.natural||appearance||costume.visualStyle==='cinematic'){
+    const head=new H.THREE.Group();head.name='head-rig';head.position.set(0,2.22,0);body.add(head);
     for(const n of [...body.children])if(['face','head side','hat','hat side','face-detail'].includes(n.name)){
       n.position.y-=2.22;head.add(n);
     }
+    if(appearance){head.scale.setScalar(appearance.headSize);}
     g.userData.expressive=(e)=>{
       head.rotation.set(e.headPitch,e.headYaw,e.headRoll);
       body.position.y+=e.breath;body.rotation.z=e.lean;

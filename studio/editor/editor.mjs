@@ -1,4 +1,5 @@
 import {SCRIPT_HANDOFF} from './script.mjs';
+import {STYLES,HAIR,FACE,ACCESSORY,CLOTHES,defaultAppearance,applyStyle} from './styles.mjs';
 import {connectDirector} from './director-ui.mjs';
 import {connectSound} from './sound-ui.mjs';
 import {connectEmotions} from './emotion-ui.mjs';
@@ -50,7 +51,7 @@ function drawProperties(){const {kind:k,i}=selected,o=list(k)[i],root=$("propert
  if(k==="fields"){add("Rộng","w",3,16);add("Dài","d",3,14)}
  if(k==="pond"){add("Bán kính ngang","rx",2,10);add("Bán kính dọc","rz",2,9)}
  if(k==="props"){root.append(choice("Mẫu đạo cụ",o.type,PROPS.map(v=>[v.id,v.name]),v=>{edit(o,"type",v);drawProperties()}));add("Tỷ lệ","scale",.5,2,.01);add("Xoay (radian)","yaw",-3.14,3.14,.01);col("Màu","color")}
- if(k==="characters"){root.append(choice("Mẫu nhân vật",o.model,CHARACTERS.map(v=>[v.id,v.name]),v=>edit(o,"model",v)));text("Tên","name",40);add("Tỷ lệ","scale",.7,1.5,.01);col("Áo","jacket");col("Mũ","hat");col("Quần","trousers");root.append(choice("Giọng nói",o.voice,VOICES.map(v=>[v.id,v.id+" — "+v.description]),v=>edit(o,"voice",v)))}
+ if(k==="characters"){root.append(choice("Mẫu nhân vật",o.model,CHARACTERS.map(v=>[v.id,v.name]),v=>edit(o,"model",v)));text("Tên","name",40);add("Tỷ lệ","scale",.7,1.5,.01);col("Áo","jacket");col("Mũ","hat");col("Quần","trousers");root.append(choice("Giọng nói",o.voice,VOICES.map(v=>[v.id,v.id+" — "+v.description]),v=>edit(o,"voice",v)));const a=o.appearance??defaultAppearance(o.model);const change=(k,v)=>{o.appearance={...a,[k]:v};notify();drawProperties()};root.append(choice("Kiểu tóc",a.hair,HAIR,v=>change("hair",v)),choice("Khuôn mặt",a.face,FACE,v=>change("face",v)),input("Màu da","color",a.skin,v=>change("skin",v)),input("Màu tóc","color",a.hairColor,v=>change("hairColor",v)),input("Cỡ mắt","number",a.eyes,v=>change("eyes",v),{min:.8,max:1.25,step:.05}),input("Cỡ đầu","number",a.headSize,v=>change("headSize",v),{min:.88,max:1.15,step:.01}),choice("Kính",a.accessory,ACCESSORY,v=>change("accessory",v)),choice("Trang phục",a.clothes,CLOTHES,v=>change("clothes",v)),btn("Trở về ngoại hình gốc",()=>{o.appearance=null;drawProperties();notify()}))}
  if(k==="shots"||k==="walk"||k==="lines"){if(k==="lines"||(i>0&&i<list(k).length-1))add("Thời điểm (s)","at",0,k==="lines"?19.99:20,.01)}
  if(k==="shots"){for(const [j,n]of ["Điểm nhìn X","Điểm nhìn Y","Điểm nhìn Z"].entries())root.append(input(n,"number",o.target[j],v=>{o.target[j]=v;notify()},{min:j===1?0:-25,max:j===1?7:25,step:.1}));add("Khoảng cách","dist",12,80);add("Góc ngang (°)","azim",-65,65);add("Góc cao (°)","pitch",15,65)}
  if(k==="lines"){root.append(choice("Nhân vật nói",o.speaker,project.characters.map(c=>[c.id,c.name+" · "+c.voice]),v=>edit(o,"speaker",v)));root.append(choice("Cử chỉ",o.gesture,[["talk","Nói chuyện"],["wave","Vẫy tay"],["calm","Nhẹ nhàng"],["none","Không cử chỉ tay"]],v=>edit(o,"gesture",v)));text("Phụ đề","show",250);text("Lời đọc","say",250)}
@@ -77,7 +78,7 @@ function drawTracks(){const root=$("tracks");root.replaceChildren();for(const [k
  });row.append(label,tr);root.append(row)
  }
 }
-function redraw(){$("title").value=project.title;$("world-theme").value=project.world.theme;$("world-description").textContent=worldById.get(project.world.theme).description;drawObjects();drawMap();drawPalette();drawProperties();drawTracks()}
+function redraw(){$("visual-style").value=project.visualStyle??"original";$("style-description").textContent=STYLES.find(s=>s.id===(project.visualStyle??"original")).description;$("title").value=project.title;$("world-theme").value=project.world.theme;$("world-description").textContent=worldById.get(project.world.theme).description;drawObjects();drawMap();drawPalette();drawProperties();drawTracks()}
 function addAction(){
  try{const c=selected.kind==="characters"?project.characters[selected.i]:selected.kind==="actions"?project.characters.find(c=>c.id===project.actions[selected.i].actor):project.characters[0];
  const at=Math.min(19.7,Number($("time").value)),length=Math.min(2,20-at),id="act_"+crypto.randomUUID().replaceAll("-","");
@@ -99,6 +100,8 @@ $("map").addEventListener("pointermove",e=>{if(!drag)return;const p=coords(e);co
 for(const event of ["pointerup","pointercancel","lostpointercapture"])$("map").addEventListener(event,()=>{if(drag){drag=null;drawProperties()}});
 $("map").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest("[data-kind]");if(g){e.preventDefault();select(g.dataset.kind,Number(g.dataset.index))}}});
 async function updatePreview(){try{const p=valid();sessionStorage.setItem(DRAFT_KEY,JSON.stringify(p));rendered=false;const token=++previewToken,frame=$("view");$("view-status").textContent="Đang dựng cảnh 3D…";frame.src="../worlds/village/index.html?editor=1"+(mode==="film"?"&film&capture&aspect=9:16":"")+"&revision="+token;const start=Date.now();const poll=()=>{if(token!==previewToken)return;const w=frame.contentWindow;try{if(w?.__lamchoi&&w.__papercraft?.ready&&new URL(w.location.href).searchParams.get("revision")===String(token)){rendered=true;$("view-status").textContent=mode==="film"?"Cảnh phim sẵn sàng · khẩu hình ước tính khi xem trước":"Game sẵn sàng · nhấn vào cảnh để điều khiển";status("Đã dựng bản nháp 3D");return}const err=w?.document.getElementById("error");if(err&&err.style.display==="block")throw Error(err.textContent)}catch(e){$("view-status").textContent="Lỗi: "+e.message;status(e.message,true);return}if(Date.now()-start>180000){$("view-status").textContent="Cảnh chưa sẵn sàng. Thử cập nhật lại.";return}setTimeout(poll,300)};setTimeout(poll,300)}catch(e){status(e.message,true)}}
+for(const s of STYLES){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;$('visual-style').append(o)}
+$('visual-style').onchange=()=>{try{project=validateProject(applyStyle(project,$('visual-style').value));redraw();notify()}catch(e){status(e.message,true);redraw()}};
 for(const w of WORLDS){const o=document.createElement("option");o.value=w.id;o.textContent=w.name;$("world-theme").append(o)}
 $("world-theme").onchange=()=>{try{project=validateProject(applyWorld(project,$("world-theme").value));if(!visibleKind(selected.kind))selected={kind:"characters",i:0};redraw();notify()}catch(e){$("world-theme").value=project.world.theme;status(e.message,true)}};
 $("preview").onclick=updatePreview;
