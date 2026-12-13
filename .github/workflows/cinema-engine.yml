@@ -20,8 +20,18 @@ jobs:
       - name: Install Blender CPU and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
-          blender --version
+          sudo apt-get install -y ffmpeg libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxxf86vm1 libxkbcommon0
+          # Distro builds may omit OpenImageDenoise. Use the official release, not apt Blender.
+          version=4.3.2
+          archive="blender-$version-linux-x64.tar.xz"
+          base="https://download.blender.org/release/Blender4.3"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output "$archive" "$base/$archive"
+          curl --fail --location --retry 3 --output checksums.sha256 "$base/blender-$version.sha256"
+          grep -F "$archive" checksums.sha256 | sha256sum --check --strict
+          tar -xJf "$archive"
+          echo "$RUNNER_TEMP/blender-$version-linux-x64" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/blender-$version-linux-x64/blender" --version
       - name: Syntax and manifest checks
         run: |
           python3 -m py_compile cinema/reading_room.py

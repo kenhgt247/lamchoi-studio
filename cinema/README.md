@@ -7,3 +7,5 @@ Run on Ubuntu 24.04 (Blender 4.0 package) or Blender 4.x:
     ffmpeg -framerate 12 -i output/cinema-clip/frame-%04d.png -c:v libx264 -pix_fmt yuv420p -r 24 -profile:v baseline -level 3.1 -movflags +faststart output/cinema-preview.mp4
 
 Phase 1 acceptance: still 720x1280, 36 rendered frames 360x640, verified MP4; visual review before raising quality. Human inspection for anatomy, eye occlusion, furniture intersections and composition. No external assets, no AI media APIs, no GPU requirement. No claim of studio-grade character quality. Blender file, PNG and actual video are CI artifacts.
+
+CI uses official Blender 4.3.2 Linux x64 with release checksum verification; Ubuntu's distro Blender was missing OpenImageDenoise and failed during the initial Cycles render. Keep denoising enabled. The still and preview remain separate verified artifacts.

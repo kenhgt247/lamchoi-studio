@@ -81,7 +81,8 @@ def finish(o,name,m,bevel=0):
     if m:o.data.materials.append(m)
     if bevel:
         md=o.modifiers.new('soft edges','BEVEL');md.width=bevel;md.segments=3
-        md=o.modifiers.new('weighted normals','WEIGHTED_NORMAL')
+        # Bevel hardened normals avoids legacy auto-smooth warnings.
+        md.harden_normals=True
     return o
 def box(name,loc,size,m,bevel=.025):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc);o=bpy.context.object;o.dimensions=size
