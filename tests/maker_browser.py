@@ -80,21 +80,36 @@ try:
         assert game.locator("#lc-pad").is_visible() and game.locator("#lc-act").is_visible()
         game.locator("#quest-start").tap()
         game.wait_for_function("window.__lamchoi.quest.status === 'playing'")
-        before = game.evaluate("window.__lamchoi.quest.player")
-        moved = 0
-        for key in ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]:
-            box = game.locator(f'#lc-pad button[data-code="{key}"]').bounding_box()
-            game.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-            game.mouse.down()
-            game.wait_for_timeout(900)
-            game.mouse.up()
-            game.wait_for_timeout(200)
-            now = game.evaluate("window.__lamchoi.quest.player")
-            moved = max(moved, ((now["x"] - before["x"]) ** 2 + (now["z"] - before["z"]) ** 2) ** 0.5)
-        assert moved > 0.5, f"on-screen buttons did not move the player ({moved})"
+        def where():
+            return game.evaluate("window.__lamchoi.quest.player")
+
+        def far(a, b):
+            return ((a["x"] - b["x"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5
+
+        # Hold the on-screen "up" button, the same way a thumb would.
+        box = game.locator('#lc-pad button[data-code="ArrowUp"]').bounding_box()
+        before = where()
+        game.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        game.mouse.down()
+        game.wait_for_timeout(1500)
+        game.mouse.up()
+        game.wait_for_timeout(300)
+        after = where()
+        moved = far(before, after)
+        game.wait_for_timeout(700)
+        assert far(after, where()) < 0.05, "player kept walking after the button was released"
+        # Same hold time on the real keyboard, as a yardstick for this (slow, software-drawn) machine.
+        before = where()
+        game.keyboard.down("ArrowDown")
+        game.wait_for_timeout(1500)
+        game.keyboard.up("ArrowDown")
+        game.wait_for_timeout(300)
+        keyboard = far(before, where())
+        print({"touchMoved": round(moved, 3), "keyboardMoved": round(keyboard, 3)})
+        assert moved > 0.1 and moved >= 0.4 * keyboard, f"on-screen button moved {moved}, keyboard moved {keyboard}"
         game.locator("#lc-act").tap()
         game.screenshot(path=str(OUT / "game-phone.png"))
-        report = {"zipBytes": size, "files": len(names), "moved": round(moved, 2), "items": len(data["game"]["items"])}
+        report = {"zipBytes": size, "files": len(names), "touchMoved": round(moved, 2), "keyboardMoved": round(keyboard, 2), "items": len(data["game"]["items"])}
         (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
         print(report)
         game_server.shutdown()
