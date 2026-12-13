@@ -1,0 +1,42 @@
+name: Game Maker
+on:
+  push:
+    branches: ['maker/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  maker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LC_SOFTWARE_GL: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/maker.test.mjs tests/editor.test.mjs tests/game.test.mjs tests/worlds.test.mjs
+      - run: python -m pip install -r requirements-render.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python studio.py prepare
+      - run: python -m unittest tests/test_maker_runtime.py
+      - name: Make a game, play it, export it and play the ZIP on a phone
+        run: python tests/maker_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-maker
+          path: |
+            output/maker/*.png
+            output/maker/*.zip
+            output/maker/report.json
+          if-no-files-found: warn
+          retention-days: 7
