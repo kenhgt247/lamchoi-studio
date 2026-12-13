@@ -54,6 +54,9 @@ Xem THIRD_PARTY.md và upstream-lock.json. Ba repo được ghim commit, lưu b�
 ## Dữ liệu dự án
 `studio/worlds/village/project.json` chứa bố cục, nhân vật, đường đi, camera và lời thoại. `pieces.js` định nghĩa mẫu lúa, sen, tre; `character.js` là nhân vật phái sinh từ Papercraft (MIT). CI kiểm tra ảnh thật của game và phim mới. Chưa xác nhận chất lượng hình ảnh mới hoặc chạy TTS/compose end-to-end.
 
+## Game Maker v0.1 (bản nháp)
+Mở `maker/index.html` sau khi chạy `python studio.py prepare` và mở trang Studio. Chọn bối cảnh, nhân vật, nhiệm vụ, kéo đồ vật trên bản đồ, chơi thử, rồi bấm **Tải game về** để lấy file ZIP đăng lên Làm Chơi ("Tải file lên"). Game chơi được trên điện thoại bằng nút trên màn hình. Kế hoạch: [docs/game-maker.md](docs/game-maker.md).
+
 ## World Editor v0.1
 Giới hạn: mẫu làng quê, tối đa 6 nhà, 5 ruộng, 4 người, 20 giây. Hai nhân vật chính không xóa được. Biên tập trên bản đồ X/Z, không phải gizmo kéo trong viewport 3D. Bản nháp JSON chỉ dùng để xem thử game/phim, chưa nối với lệnh render/voice/compose. Các màu nền/đường/ao và màu áo/mái có tác dụng trên mô hình hiện tại; các tài nguyên cố định vẫn thuộc mẫu làng. Không có AI sinh nội dung. Chạy `node --test tests/editor.test.mjs` và `python tests/editor_browser.py` sau prepare để kiểm tra.
 

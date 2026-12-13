@@ -1,0 +1,41 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Làm Chơi Game Maker</title><link rel="stylesheet" href="maker.css"></head><body>
+<header><div class="brand"><div class="mark">LC</div><div><b>LÀM CHƠI GAME MAKER</b><small>Làm game 3D nhỏ, rồi đăng lên Làm Chơi</small></div></div><span id="status" role="status">Đang mở…</span></header>
+<main>
+<section class="step"><h2><span>1</span>Chọn bối cảnh</h2><div id="worlds" class="worlds" role="radiogroup" aria-label="Bối cảnh"></div></section>
+
+<section class="step"><h2><span>2</span>Nhân vật</h2>
+<div class="grid2">
+ <fieldset><legend>Người chơi</legend><label>Tên<input id="hero-name" maxlength="40"></label><label>Hình dáng<select id="hero-model"></select></label></fieldset>
+ <fieldset><legend>Người giao nhiệm vụ</legend><label>Tên<input id="giver-name" maxlength="40"></label><label>Hình dáng<select id="giver-model"></select></label></fieldset>
+</div></section>
+
+<section class="step"><h2><span>3</span>Nhiệm vụ</h2>
+<label>Tên game<input id="title" maxlength="80"></label>
+<label>Lời giao nhiệm vụ<textarea id="intro" maxlength="250" rows="2"></textarea></label>
+<label>Lời khi thắng<textarea id="success" maxlength="250" rows="2"></textarea></label>
+<div class="grid3">
+ <label>Số vật phẩm <output id="count-out"></output><input id="count" type="range" min="1" max="12" step="1"></label>
+ <label>Thời gian<select id="seconds"></select></label>
+ <label>Điểm thưởng khi thắng<input id="reward" type="number" min="0" max="1000" step="10"></label>
+</div></section>
+
+<section class="step"><h2><span>4</span>Sắp xếp trên bản đồ</h2>
+<p class="hint">Kéo nhân vật và vật phẩm để đổi chỗ. Chạm vào một vật phẩm để đổi loại.</p>
+<div class="mapwrap"><svg id="map" viewBox="-24 -27 48 46" role="img" aria-label="Bản đồ nhìn từ trên xuống"></svg></div>
+<div class="row"><button id="scatter" type="button">🎲 Rải lại vật phẩm</button><span id="legend" class="hint"></span></div>
+</section>
+
+<section class="step"><h2><span>5</span>Chơi thử</h2>
+<div class="row"><button id="play" class="primary" type="button">▶ Chơi thử</button><span id="play-status" class="hint">Máy tính: WASD hoặc mũi tên, E để nhặt. Điện thoại: dùng nút trên màn hình.</span></div>
+<div class="viewwrap" hidden><iframe id="view" title="Chơi thử game" allow="fullscreen"></iframe></div>
+</section>
+
+<section class="step"><h2><span>6</span>Đăng lên Làm Chơi</h2>
+<div class="row"><button id="download" class="primary" type="button">⬇ Tải game (.zip)</button><span id="download-status" class="hint"></span></div>
+<ol class="howto"><li>Mở <a href="https://lamchoi.com" target="_blank" rel="noopener">lamchoi.com</a> và chọn <b>Đăng dự án</b>.</li><li>Chọn <b>Tải file lên</b>, rồi chọn tệp .zip vừa tải.</li><li>Đặt tên, viết vài dòng giới thiệu và đăng. Game chạy ngay ở địa chỉ riêng của bạn.</li></ol>
+<details><summary>Lưu bản làm để sửa sau</summary><div class="row"><button id="save-file" type="button">Lưu bản làm (.json)</button><label class="file">Mở bản làm<input id="open-file" type="file" accept=".json,application/json"></label><button id="reset" type="button">Làm lại từ đầu</button></div><p class="hint">Bản làm cũng tự lưu trong trình duyệt này.</p></details>
+</section>
+</main>
+<footer>Đồ họa giấy dựa trên Papercraft (MIT) và Three.js (MIT). Game chạy hoàn toàn trên trình duyệt, không cần máy chủ.</footer>
+<script type="module" src="maker.mjs"></script>
+</body></html>
